@@ -1001,7 +1001,9 @@ fitToScreen();
     // they're empty, lights the campfire when it has burned out and sits by
     // it for a while, and goes fishing at the pond (sometimes landing one).
     // Between jobs they go back inside.
-    const MAN_SPEED = 34;                // px per second
+    const MAN_SPEED = 34;                // px per second, strolling
+    const MAN_JOG = 120;                 // px per second, on long trips
+    let jogging = false;
     let mState = 'inside', mTask = null, mLeft = 1 + Math.random() * 2, mx = 0, mShown = null;
     let fireLeft = 0;
     fire.classList.remove('lit');        // starts cold; someone has to light it
@@ -1086,8 +1088,11 @@ fitToScreen();
                 else if (mTask === 'fill') { mState = 'pour'; mLeft = 2.4; }
                 else { mState = 'light'; mLeft = 2; }
             } else {
-                mx += Math.sign(dx) * Math.min(MAN_SPEED * dt, Math.abs(dx));
-                manDraw(stride, true, dx < 0);
+                // Long hauls (the campfire is a good way off) are jogged.
+                const jog = Math.abs(dx) > 150 || jogging;
+                jogging = jog && Math.abs(dx) > 4;
+                mx += Math.sign(dx) * Math.min((jog ? MAN_JOG : MAN_SPEED) * dt, Math.abs(dx));
+                manDraw(jog ? (Math.floor(clock / 0.11) % 2 ? 'b' : 'a') : stride, true, dx < 0);
             }
         } else if (mState === 'fish') {
             manDraw('fish', true, false);
