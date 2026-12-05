@@ -81,17 +81,19 @@ void main() {
     vec2 center = (cell + 0.5) * uPitch;
 
 
-    // One tidy row of five clouds that stay put. They share a single flat
-    // baseline snapped to the grid and vary a little in size.
+    // One row of ten small clouds that stay put, close enough together
+    // that neighbours touch and overlap. They share a single flat baseline
+    // snapped to the grid and vary a little in size.
     float cloudF = 0.0;
     float n = 0.0;
     if (uCloud.w > 0.5) {
-        float span = 5.0 * uCloudGap;
+        float span = 10.0 * uCloudGap;
         float baseY = floor((uCloud.y - 0.4 * uCloud.z) / uPitch) * uPitch;
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 10; i++) {
             float fi = float(i);
-            float px = (fi + 0.5) * uCloudGap;                             // fixed spot in the row
-            float sc = mix(0.8, 1.12, hash(vec2(fi, 4.2)));
+            // Fixed spot in the row, nudged so the spacing isn't perfectly even.
+            float px = (fi + 0.5 + 0.7 * (hash(vec2(fi, 6.6)) - 0.5)) * uCloudGap;
+            float sc = mix(0.75, 1.9, hash(vec2(fi, 4.2)));   // some small, some tall
             float hh = uCloud.z * sc;
             vec2 cc = vec2(uCloud.x - 0.5 * span + px, baseY + 0.40 * hh);
             float br = 0.03 * sin(uTime * 0.6 + fi * 2.1);
@@ -111,7 +113,7 @@ void main() {
             // per column.
             float top = cc.y - 0.40 * hh;
             float row = floor((top - gl_FragCoord.y) / uPitch);   // 0 just under the cloud
-            if (row >= 0.0 && abs(q.x) < 1.05 && hash(vec2(cell.x, 21.4)) < 0.3) {
+            if (row >= 0.0 && abs(q.x) < 1.05 && hash(vec2(cell.x, 21.4)) < 0.2) {
                 float h1 = hash(vec2(cell.x, 3.1));
                 float h2 = hash(vec2(cell.x, 7.7));
                 float h3 = hash(vec2(cell.x, 12.9));
@@ -304,10 +306,9 @@ function initBackdrop() {
         const cloud = document.querySelector('.s-cloud');
         const c = cloud && cloud.getBoundingClientRect();
         if (c && c.width) {
-            // The anchor spans the open area; five clouds share it evenly and
-            // shrink if there isn't room for them at full size.
-            const gap = c.width / 5;
-            const h = Math.min(c.height, gap / 2.9);
+            // The anchor spans the open area; ten clouds are spread along it.
+            const gap = c.width / 10;
+            const h = c.height;                      // clouds keep their size and overlap
             gl.uniform4f(uCloud, (c.left + c.width / 2) * dpr, H - (c.top + c.height / 2) * dpr, h * dpr, 1);
             gl.uniform1f(uCloudGap, gap * dpr);
             cloudRow.x = c.left; cloudRow.gap = gap; cloudRow.on = true;
@@ -391,7 +392,7 @@ function initBackdrop() {
         if (cloudRow.on) {
             if (nextBolt === null) nextBolt = seconds + 4 + Math.random() * 8;
             if (seconds >= nextBolt) {
-                bolt = { t: 0, x: cloudRow.x + (Math.floor(Math.random() * 5) + 0.5) * cloudRow.gap, seed: Math.random() * 40 };
+                bolt = { t: 0, x: cloudRow.x + (Math.floor(Math.random() * 10) + 0.5) * cloudRow.gap, seed: Math.random() * 40 };
                 nextBolt = seconds + 9 + Math.random() * 15;
             }
         }
