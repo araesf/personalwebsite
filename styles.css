@@ -557,3 +557,31 @@ body {
     .s-cloud { display: none; }
 }
 
+
+/* ---- Christmas lights on the pines ----------------------------------- */
+.led { animation: led 1.6s steps(1, end) infinite; }
+
+@keyframes led {
+    0%, 55%   { opacity: 1; }
+    56%, 100% { opacity: 0.15; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .led { animation: none; }
+}
+
+/* ---- Type: JetBrains Mono, and no gray text --------------------------- */
+body { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92rem; }
+.zs { font-family: inherit; }
+
+:root { --muted: #000000; --faint: #000000; }
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --muted: #ffffff; --faint: #ffffff; }
+}
+:root[data-theme="dark"] { --muted: #ffffff; --faint: #ffffff; }
+
+/* With one text colour, weight carries the hierarchy. */
+.row-name, .card-title { font-weight: 700; }
+
+/* Album cards keep one size regardless of title length. */
+.card { width: 7.5rem; min-width: 0; overflow: hidden; }

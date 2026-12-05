@@ -80,16 +80,17 @@ void main() {
     vec2 center = (cell + 0.5) * uPitch;
 
 
-    // A row of seven small clouds, each a few overlapping puffs: brightest at
+    // A row of ten small clouds, each a few overlapping puffs: brightest at
     // their middles, fading to the edges, flat underneath, breathing a little.
     // They differ slightly in size and height so the row doesn't look stamped.
     float cloudF = 0.0;
     float n = 0.0;
     if (uCloud.w > 0.5) {
-        for (int i = 0; i < 7; i++) {
-            float fi = float(i) - 3.0;
+        for (int i = 0; i < 10; i++) {
+            float fi = float(i) - 4.5;
             float sc = mix(0.7, 1.1, hash(vec2(float(i), 4.2)));
-            float yo = mix(-0.55, 0.55, hash(vec2(float(i), 9.6)));
+            // Alternate high and low so neighbours sit apart instead of merging.
+            float yo = (mod(float(i), 2.0) < 0.5 ? 0.95 : -0.95) + mix(-0.3, 0.3, hash(vec2(float(i), 9.6)));
             float hh = uCloud.z * sc;
             vec2 cc = uCloud.xy + vec2(fi * uCloudGap, yo * uCloud.z);
             // q is the cell position in cloud-heights from this cloud's centre.
@@ -109,7 +110,7 @@ void main() {
             // per column.
             float top = cc.y - 0.40 * hh;
             float row = floor((top - gl_FragCoord.y) / uPitch);   // 0 just under the cloud
-            if (row >= 0.0 && abs(q.x) < 1.05 && hash(vec2(cell.x, 21.4)) < 0.4) {
+            if (row >= 0.0 && abs(q.x) < 1.05 && hash(vec2(cell.x, 21.4)) < 0.3) {
                 float h1 = hash(vec2(cell.x, 3.1));
                 float h2 = hash(vec2(cell.x, 7.7));
                 float h3 = hash(vec2(cell.x, 12.9));
@@ -189,7 +190,7 @@ void main() {
 
     // Cloud: soft whites on dark, soft grays on light, in a few flat steps.
     float cv = step(0.25, cloudF);   // every cloud square fully lit, no gray edge
-    vec3 cloudInk = mix(vec3(0.62, 0.66, 0.72), vec3(1.0), uDark);   // pure white on dark
+    vec3 cloudInk = mix(vec3(0.62, 0.80, 1.0), vec3(1.0), uDark);   // pure white on dark, sky blue on light
     color = mix(color, cloudInk, mask * calm * cv);
 
     gl_FragColor = vec4(color, 1.0);
@@ -286,10 +287,10 @@ function initBackdrop() {
         const cloud = document.querySelector('.s-cloud');
         const c = cloud && cloud.getBoundingClientRect();
         if (c && c.width) {
-            // The anchor spans the open area; seven clouds share it evenly and
+            // The anchor spans the open area; ten clouds share it evenly and
             // shrink if there isn't room for them at full size.
-            const gap = c.width / 7;
-            const h = Math.min(c.height, gap / 2.7);
+            const gap = c.width / 10;
+            const h = Math.min(c.height, gap / 2.2);
             gl.uniform4f(uCloud, (c.left + c.width / 2) * dpr, H - (c.top + c.height / 2) * dpr, h * dpr, 1);
             gl.uniform1f(uCloudGap, gap * dpr);
         }
@@ -677,12 +678,25 @@ fitToScreen();
         return `<svg viewBox="0 0 ${w} ${h}" style="width:calc(${w * k} * var(--spx));height:calc(${h * k} * var(--spx))" shape-rendering="crispEdges">${rects}</svg>`;
     }
 
-    // [left %, size, in front of the dog?, hidden on phones?]
-    const TREES = [
-        [3, 1, 0, 0], [10, 0.67, 1, 1], [18, 1, 0, 0], [26, 0.67, 0, 1],
-        [35, 1, 1, 0], [44, 0.67, 0, 1], [53, 1.33, 0, 0], [61, 1, 1, 1],
-        [69, 0.67, 0, 1], [76, 1.33, 0, 1], [83, 1, 1, 1],
-    ];
+    // Christmas lights: little LEDs strung across a pine's needles, each with
+    // its own colour and blink timing.
+    const LED = ['#ff4d4d', '#ffd84d', '#4da6ff', '#ff7ad9', '#ffffff', '#5dff8f'];
+    function pineSvg(k, seed) {
+        const w = PINE[0].length, h = PINE.length;
+        let rects = '', leds = '', count = 0;
+        PINE.forEach((row, y) => [...row].forEach((ch, x) => {
+            if (!SCENE_COLORS[ch]) return;
+            rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${SCENE_COLORS[ch]}"/>`;
+            if ((ch === 'g' || ch === 'G') && y % 2 === 1 && (x * 3 + y * 2 + seed) % 7 === 0) {
+                const c = LED[(count + seed) % LED.length];
+                const delay = (((count * 37 + seed * 53) % 16) / 10).toFixed(1);
+                leds += `<rect class="led" x="${x}" y="${y}" width="1" height="1" style="fill:${c};animation-delay:-${delay}s"/>`;
+                count++;
+            }
+        }));
+        return `<svg viewBox="0 0 ${w} ${h}" style="width:calc(${w * k} * var(--spx));height:calc(${h * k} * var(--spx))" shape-rendering="crispEdges">${rects}${leds}</svg>`;
+    }
+
     const back = document.createElement('div');
     const front = document.createElement('div');
     back.className = 'scene scene-back';
@@ -693,8 +707,19 @@ fitToScreen();
         const d = document.createElement('div');
         d.className = cls; d.innerHTML = html; parent.appendChild(d); return d;
     };
-    for (const [left, k, inFront, mHide] of TREES) {
-        const t = el('s-tree' + (mHide ? ' m-hide' : ''), sceneSvg(PINE, k), inFront ? front : back);
+
+    // Evergreens spread along the whole bottom edge, stopping short of the
+    // doghouse corner. Sizes cycle, every third one stands in front of the
+    // dog, and phones keep one in three so the yard isn't crowded.
+    const SIZES = [1, 0.67, 1.33, 0.67, 1, 1.33];
+    const N_TREES = 20;
+    for (let i = 0; i < N_TREES; i++) {
+        const jitter = ((i * 7919) % 13) / 13 - 0.5;                 // steady pseudo-random
+        const left = 1.5 + (i + 0.5 + jitter * 0.7) * (83 / N_TREES);
+        // The tallest pines only grow right of the text, clear of the footer.
+        const k = Math.min(SIZES[i % SIZES.length], left < 52 ? 1 : 1.33);
+        const inFront = i % 3 === 1;
+        const t = el('s-tree' + (i % 3 === 0 ? '' : ' m-hide'), pineSvg(k, i * 5 + 1), inFront ? front : back);
         t.style.left = left + '%';
     }
     const house = el('s-house', sceneSvg(HOUSE, 1) + '<span class="zs"><i>z</i><i>z</i><i>z</i></span>', back);
