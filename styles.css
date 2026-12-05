@@ -226,6 +226,54 @@ body {
     content: "\2014\00a0";
 }
 
+/* Music */
+.music {
+    max-width: 34rem;
+    margin-top: 1.4rem;
+}
+
+.songs {
+    list-style: none;
+    counter-reset: song;
+}
+
+.song {
+    counter-increment: song;
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding: 0.2rem 0;
+    font-size: 0.95rem;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.song::before {
+    content: counter(song);
+    color: var(--faint);
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    min-width: 1.2rem;
+}
+
+.song-title {
+    color: var(--ink);
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.song-title:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+}
+
+.song-artist {
+    color: var(--muted);
+    font-size: 0.875rem;
+}
+
 /* Footer */
 .tail {
     display: flex;
