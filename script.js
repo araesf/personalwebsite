@@ -29,6 +29,7 @@ precision highp float;
 uniform vec2  uRes;
 uniform vec2  uDrift;
 uniform vec4  uCloud;      // cloud: centre x, centre y, height (canvas px, y-up), w = 1 if shown
+uniform vec3  uBolt;       // lightning: x (canvas px), strength 0..1, shape seed
 uniform float uCloudGap;   // distance between cloud centres, canvas px
 uniform float uTime;       // seconds, wrapped hourly to stay precise
 uniform float uPitch;
@@ -80,10 +81,8 @@ void main() {
     vec2 center = (cell + 0.5) * uPitch;
 
 
-    // One tidy row of five clouds. They share a single flat baseline snapped
-    // to the grid, vary a little in size, and drift slowly to the right; a
-    // cloud shrinks away at the right end of the row and grows back in at
-    // the left.
+    // One tidy row of five clouds that stay put. They share a single flat
+    // baseline snapped to the grid and vary a little in size.
     float cloudF = 0.0;
     float n = 0.0;
     if (uCloud.w > 0.5) {
@@ -91,9 +90,8 @@ void main() {
         float baseY = floor((uCloud.y - 0.4 * uCloud.z) / uPitch) * uPitch;
         for (int i = 0; i < 5; i++) {
             float fi = float(i);
-            float px = mod(fi * uCloudGap + uTime * 0.9 * uPitch, span);   // along the row
-            float edge = smoothstep(0.0, 0.45 * uCloudGap, px) * smoothstep(0.0, 0.45 * uCloudGap, span - px);
-            float sc = mix(0.8, 1.12, hash(vec2(fi, 4.2))) * mix(0.35, 1.0, edge);
+            float px = (fi + 0.5) * uCloudGap;                             // fixed spot in the row
+            float sc = mix(0.8, 1.12, hash(vec2(fi, 4.2)));
             float hh = uCloud.z * sc;
             vec2 cc = vec2(uCloud.x - 0.5 * span + px, baseY + 0.40 * hh);
             float br = 0.03 * sin(uTime * 0.6 + fi * 2.1);
@@ -106,14 +104,14 @@ void main() {
             f = max(f, 1.0 - length(q - vec2( 0.86, -0.09)) / (0.36 - br));
             f = max(f, 1.0 - length(vec2(q.x * 0.42, q.y + 0.2)) / 0.42);   // body
             f *= smoothstep(-0.46, -0.34, q.y);                             // flat base
-            cloudF = max(cloudF, clamp(f * 2.4, 0.0, 1.0) * step(0.08, edge));
+            cloudF = max(cloudF, clamp(f * 2.4, 0.0, 1.0));
 
             // Rain: short streaks falling from under the cloud, a bright head
             // and a tail fading out above it. Speed, length and timing vary
             // per column.
             float top = cc.y - 0.40 * hh;
             float row = floor((top - gl_FragCoord.y) / uPitch);   // 0 just under the cloud
-            if (row >= 0.0 && abs(q.x) < 1.05 && edge > 0.5 && hash(vec2(cell.x, 21.4)) < 0.3) {
+            if (row >= 0.0 && abs(q.x) < 1.05 && hash(vec2(cell.x, 21.4)) < 0.3) {
                 float h1 = hash(vec2(cell.x, 3.1));
                 float h2 = hash(vec2(cell.x, 7.7));
                 float h3 = hash(vec2(cell.x, 12.9));
@@ -192,6 +190,20 @@ void main() {
     color = mix(color, rainInk, mask * calm * mix(0.0, 0.95, v) * step(0.001, v));
 
     // Cloud: soft whites on dark, soft grays on light, in a few flat steps.
+    // Lightning: now and then a jagged bolt drops from one of the clouds and
+    // the whole sky flickers with it.
+    if (uCloud.w > 0.5 && uBolt.y > 0.01) {
+        float baseB = floor((uCloud.y - 0.4 * uCloud.z) / uPitch) * uPitch;
+        float rowB = floor((baseB - gl_FragCoord.y) / uPitch);
+        color = mix(color, vec3(1.0), 0.06 * uBolt.y * mask);
+        if (rowB >= 0.0) {
+            float zig = floor(2.5 * sin(rowB * 0.9 + uBolt.z) + 1.5 * sin(rowB * 0.31 + uBolt.z * 1.7) + 0.5);
+            if (abs(cell.x - (floor(uBolt.x / uPitch) + zig)) < 0.5) {
+                color = mix(color, vec3(1.0, 0.95, 0.55), mask * uBolt.y);
+            }
+        }
+    }
+
     float cv = step(0.25, cloudF);   // every cloud square fully lit, no gray edge
     vec3 cloudInk = mix(vec3(0.62, 0.80, 1.0), vec3(1.0), uDark);   // pure white on dark, sky blue on light
     color = mix(color, cloudInk, mask * calm * cv);
@@ -245,6 +257,8 @@ function initBackdrop() {
     const uTime = gl.getUniformLocation(program, 'uTime');
     const uCloud = gl.getUniformLocation(program, 'uCloud');
     const uCloudGap = gl.getUniformLocation(program, 'uCloudGap');
+    const uBolt = gl.getUniformLocation(program, 'uBolt');
+    const cloudRow = { x: 0, gap: 0, on: false };   // CSS px, for aiming lightning
     const uPitch = gl.getUniformLocation(program, 'uPitch');
 
     const uBg = gl.getUniformLocation(program, 'uBg');
@@ -296,8 +310,9 @@ function initBackdrop() {
             const h = Math.min(c.height, gap / 2.9);
             gl.uniform4f(uCloud, (c.left + c.width / 2) * dpr, H - (c.top + c.height / 2) * dpr, h * dpr, 1);
             gl.uniform1f(uCloudGap, gap * dpr);
+            cloudRow.x = c.left; cloudRow.gap = gap; cloudRow.on = true;
         }
-        else gl.uniform4f(uCloud, 0, 0, 0, 0);
+        else { gl.uniform4f(uCloud, 0, 0, 0, 0); cloudRow.on = false; }
     }
 
     // Theme: read the page background so the canvas always matches the CSS.
@@ -360,6 +375,7 @@ function initBackdrop() {
     document.documentElement.addEventListener('mouseleave', () => { hoverTarget = 0; });
 
     const ripBuf = new Float32Array(MAX_RIPPLES * 4);
+    let bolt = null, nextBolt = null;
     let prev = null;
 
     function render(seconds) {
@@ -369,6 +385,24 @@ function initBackdrop() {
         const t = seconds * 0.035;
         gl.uniform2f(uDrift, Math.cos(t) * 0.8, Math.sin(t * 0.8) * 0.8);
         gl.uniform1f(uTime, seconds % 3600);
+
+        // Lightning every 9-24 s: a hard flash, a dip, then a second flash
+        // that fades out.
+        if (cloudRow.on) {
+            if (nextBolt === null) nextBolt = seconds + 4 + Math.random() * 8;
+            if (seconds >= nextBolt) {
+                bolt = { t: 0, x: cloudRow.x + (Math.floor(Math.random() * 5) + 0.5) * cloudRow.gap, seed: Math.random() * 40 };
+                nextBolt = seconds + 9 + Math.random() * 15;
+            }
+        }
+        let strength = 0;
+        if (bolt) {
+            bolt.t += dt;
+            const t = bolt.t;
+            strength = t < 0.07 ? 1 : t < 0.13 ? 0.15 : t < 0.42 ? 0.9 * (1 - (t - 0.13) / 0.29) : 0;
+            if (t >= 0.42) bolt = null;
+        }
+        gl.uniform3f(uBolt, bolt ? bolt.x * dpr : 0, strength, bolt ? bolt.seed : 0);
 
         const k = 1 - Math.exp(-dt * 10);
         eased.x += (target.x - eased.x) * k;
@@ -620,6 +654,12 @@ fitToScreen();
         t: '#7a4e2a', T: '#5b3819',               // trunk
         a: '#5aa9e6', m: '#9aa3ad',               // water, metal bowl
         f: '#8a5a2b',                             // kibble
+        b: '#a8473c', B: '#7e3029',               // chimney brick
+        y: '#ffd84d',                             // lit windows, flame core
+        A: '#9fd0ff',                             // pond glints
+        o: '#f2762e',                             // flame
+        H: '#3b2a1a', s: '#f0c8a0', p: '#b23a34', n: '#2f4f8f',   // hat, skin, shirt, jeans
+        d: '#7a4e2a', l: '#ffffff',               // fishing rod, line
     };
     const HOUSE = [
         '.........rr.........',
@@ -669,6 +709,102 @@ fitToScreen();
     cloud.setAttribute('aria-hidden', 'true');
     document.body.appendChild(cloud);
 
+    // Cabin, pond, campfire and the person who lives here.
+    const CABIN = [
+        '.................bB.....',
+        '.................bB.....',
+        '......RrrrrrrrrrrRB.....',
+        '.....RrrrrrrrrrrrrR.....',
+        '....RrrrrrrrrrrrrrrR....',
+        '...RrrrrrrrrrrrrrrrrR...',
+        '..RrrrrrrrrrrrrrrrrrrR..',
+        '.RRRRRRRRRRRRRRRRRRRRRR.',
+        '..wwwwwwwwwwwwwwwwwwww..',
+        '..WWWWWWWWWWWWWWWWWWWW..',
+        '..wwyyyywwwwwwwwyyyyww..',
+        '..WWyyyyWWWWWWWWyyyyWW..',
+        '..wwyyyywwkkkkwwyyyyww..',
+        '..WWyyyyWWkkkkWWyyyyWW..',
+        '..wwwwwwwwkkkkwwwwwwww..',
+        '..WWWWWWWWkkkkWWWWWWWW..',
+        '..wwwwwwwwkkkkwwwwwwww..',
+        '..WWWWWWWWkkkkWWWWWWWW..',
+    ];
+    const POND = [
+        '....aaaaaaaaaaaaaaaaaa....',
+        '..aaaaAAaaaaaaaaaaaaaaaa..',
+        '.aaaaaaaaaaaaaAAAaaaaaaaa.',
+        '..aaaaaaaaaaaaaaaaaaaaaa..',
+        '....aaaaaaaaaaaaaaaaaa....',
+    ];
+    const FIRE_A = [
+        '....o.....',
+        '...oo.....',
+        '...oyo....',
+        '..ooyoo...',
+        '..oyyyo...',
+        '..oyyyo...',
+        '.tTtTtTt..',
+        'tTt...tTt.',
+    ];
+    const FIRE_B = [
+        '.....o....',
+        '....oo....',
+        '...oyo....',
+        '..ooyo....',
+        '..oyyyo...',
+        '.ooyyyo...',
+        '.tTtTtTt..',
+        'tTt...tTt.',
+    ];
+    const MAN_A = [
+        '..HHHH..',
+        '.HHHHHH.',
+        '..ssss..',
+        '..sssk..',
+        '..ssss..',
+        '.pppppp.',
+        '.pppppp.',
+        'spppppps',
+        '.pppppp.',
+        '..nnnn..',
+        '..nnnn..',
+        '..n..n..',
+        '..n..n..',
+        '..k..k..',
+    ];
+    const MAN_B = [
+        '..HHHH..',
+        '.HHHHHH.',
+        '..ssss..',
+        '..sssk..',
+        '..ssss..',
+        '.pppppp.',
+        '.pppppp.',
+        'spppppps',
+        '.pppppp.',
+        '..nnnn..',
+        '..nnnn..',
+        '..n..n..',
+        '.n....n.',
+        '.k....k.',
+    ];
+    const MAN_FISH = [
+        '..HHHH..........',
+        '.HHHHHH.........',
+        '..ssss.......d..',
+        '..sssk......dl..',
+        '..ssss.....d.l..',
+        '.pppppp...d..l..',
+        '.pppppp..d...l..',
+        'sppppppsd....l..',
+        '.pppppp......l..',
+        '..nnnn.......l..',
+        '..nnnn.......l..',
+        '..n..n.......l..',
+        '..n..n.......l..',
+        '..k..k.......l..',
+    ];
     const WATER = ['........', '.aaaaaa.', 'mmmmmmmm', '.mmmmmm.'];
     const FOOD  = ['..ffff..', '.ffffff.', 'rrrrrrrr', '.rrrrrr.'];
 
@@ -711,20 +847,30 @@ fitToScreen();
         d.className = cls; d.innerHTML = html; parent.appendChild(d); return d;
     };
 
-    // Evergreens spread along the whole bottom edge, stopping short of the
-    // doghouse corner. Sizes cycle, every third one stands in front of the
+    // Evergreens fill the ground between the pond on the left and the
+    // doghouse on the right (CSS reserves those ends). --t is each tree's
+    // position along that stretch. Every third one stands in front of the
     // dog, and phones keep one in three so the yard isn't crowded.
     const SIZES = [1, 0.67, 1.33, 0.67, 1, 1.33];
-    const N_TREES = 20;
+    const N_TREES = 16;
+    const FIRE_AT = 0.56;                // where the campfire's clearing is
     for (let i = 0; i < N_TREES; i++) {
         const jitter = ((i * 7919) % 13) / 13 - 0.5;                 // steady pseudo-random
-        const left = 1.5 + (i + 0.5 + jitter * 0.7) * (83 / N_TREES);
-        // The tallest pines only grow right of the text, clear of the footer.
-        const k = Math.min(SIZES[i % SIZES.length], left < 52 ? 1 : 1.33);
-        const inFront = i % 3 === 1;
-        const t = el('s-tree' + (i % 3 === 0 ? '' : ' m-hide'), pineSvg(k, i * 5 + 1), inFront ? front : back);
-        t.style.left = left + '%';
+        const t = (i + 0.5 + jitter * 0.7) / N_TREES;
+        if (Math.abs(t - FIRE_AT) < 0.035) continue;
+        // The tallest pines only grow toward the right, clear of the footer.
+        const k = Math.min(SIZES[i % SIZES.length], t < 0.45 ? 1 : 1.33);
+        const tree = el('s-tree s-spread' + (i % 3 === 0 ? '' : ' m-hide'), pineSvg(k, i * 5 + 1), i % 3 === 1 ? front : back);
+        tree.style.setProperty('--t', t.toFixed(3));
     }
+
+    const smoke = '<span class="smoke"><i></i><i></i><i></i></span>';
+    const cabin = el('s-cabin', sceneSvg(CABIN, 1) + smoke, back);
+    const pond = el('s-pond', sceneSvg(POND, 1), back);
+    const fire = el('s-fire s-spread', '<span class="flame f-a">' + sceneSvg(FIRE_A, 1) + '</span><span class="flame f-b">' + sceneSvg(FIRE_B, 1) + '</span>' + smoke, back);
+    fire.style.setProperty('--t', FIRE_AT);
+    const man = el('s-man', '', back);
+    const manFrames = { a: sceneSvg(MAN_A, 1), b: sceneSvg(MAN_B, 1), fish: sceneSvg(MAN_FISH, 1) };
     const house = el('s-house', sceneSvg(HOUSE, 1) + '<span class="zs"><i>z</i><i>z</i><i>z</i></span>', back);
     const water = el('s-water', sceneSvg(WATER, 1), back);
     const food = el('s-food', sceneSvg(FOOD, 1), back);
@@ -844,6 +990,47 @@ fitToScreen();
     dog.addEventListener('pointerup', release);
     dog.addEventListener('pointercancel', release);
 
+    // ---- The person ---------------------------------------------------------------
+    // Lives in the cabin: steps out, walks to the pond, fishes for a while,
+    // then walks home and goes back inside.
+    const MAN_SPEED = 24;                // px per second
+    let mState = 'inside', mLeft = 3 + Math.random() * 4, mx = 0, mShown = null;
+    function manSpots() {
+        const c = cabin.getBoundingClientRect(), p = pond.getBoundingClientRect();
+        if (!p.width) return null;                       // no pond on this screen
+        const unit = c.width / 24;                       // one sprite pixel
+        return { door: c.left + c.width / 2 - 4 * unit, pond: p.left - 10 * unit };
+    }
+    function manDraw(frameKey, visible) {
+        if (mShown !== frameKey) { man.innerHTML = manFrames[frameKey]; mShown = frameKey; }
+        man.style.visibility = visible ? 'visible' : 'hidden';
+        man.style.transform = `translateX(${mx}px)`;
+    }
+    function manTick(dt, clock) {
+        const spots = manSpots();
+        if (!spots) { manDraw('a', false); return; }
+        mLeft -= dt;
+        const stride = Math.floor(clock / 0.2) % 2 ? 'b' : 'a';
+        if (mState === 'inside') {
+            mx = spots.door;
+            manDraw('a', false);
+            if (mLeft <= 0) mState = 'toPond';
+        } else if (mState === 'toPond') {
+            mx = Math.min(spots.pond, mx + MAN_SPEED * dt);
+            manDraw(stride, true);
+            if (mx >= spots.pond) { mState = 'fish'; mLeft = 14 + Math.random() * 10; }
+        } else if (mState === 'fish') {
+            mx = spots.pond;
+            manDraw('fish', true);
+            if (mLeft <= 0) mState = 'toCabin';
+        } else {
+            mx = Math.max(spots.door, mx - MAN_SPEED * dt);
+            manDraw(stride, true);
+            man.firstChild.style.transform = 'scaleX(-1)';
+            if (mx <= spots.door) { mState = 'inside'; mLeft = 8 + Math.random() * 10; mShown = null; }
+        }
+    }
+
     // ---- Loop -----------------------------------------------------------------
     const SPEED = 44;                    // px per second
 
@@ -902,6 +1089,7 @@ fitToScreen();
             frame = 'sit';
         }
         draw();
+        manTick(dt, clock);
         requestAnimationFrame(tick);
     }
     draw();

@@ -570,33 +570,15 @@ body {
     .led { animation: none; }
 }
 
-/* ---- Type: Latin Modern (the LaTeX face), and no gray text ------------- */
-@font-face {
-    font-family: 'Latin Modern';
-    src: url('fonts/LM-regular.woff2') format('woff2');
-    font-weight: 400; font-style: normal; font-display: swap;
-}
-@font-face {
-    font-family: 'Latin Modern';
-    src: url('fonts/LM-bold.woff2') format('woff2');
-    font-weight: 700; font-style: normal; font-display: swap;
-}
-@font-face {
-    font-family: 'Latin Modern';
-    src: url('fonts/LM-italic.woff2') format('woff2');
-    font-weight: 400; font-style: italic; font-display: swap;
-}
-
-body { font-family: 'Latin Modern', 'CMU Serif', Georgia, 'Times New Roman', serif; font-size: 1.12rem; }
+/* ---- Type: Arial, set large and confident; no gray text ---------------- */
+body { font-family: Arial, Helvetica, sans-serif; font-size: 1.08rem; }
 .zs { font-family: inherit; }
-.display { font-weight: 400; font-size: 2.1rem; letter-spacing: 0; }
-
-/* Section headings the way LaTeX sets them: small caps, not tiny uppercase. */
-.label { text-transform: none; font-variant: small-caps; letter-spacing: 0.04em; font-size: 1rem; }
+.display { font-weight: 700; font-size: 2.1rem; letter-spacing: -0.015em; }
+.lede { font-weight: 700; }
+.label { font-weight: 700; font-size: 0.74rem; }
 .row-desc, .row-year, .tail a, .tail button, .card-title, .card-artist { font-size: 0.95rem; }
 .quote blockquote, .quote-original { font-size: 1rem; }
-.quote blockquote { font-style: italic; }
-.quote figcaption { font-size: 0.9rem; }
+.quote figcaption { font-size: 0.88rem; }
 
 :root { --muted: #000000; --faint: #000000; }
 @media (prefers-color-scheme: dark) {
@@ -609,3 +591,56 @@ body { font-family: 'Latin Modern', 'CMU Serif', Georgia, 'Times New Roman', ser
 
 /* Album cards keep one size regardless of title length. */
 .card { width: 7.5rem; min-width: 0; overflow: hidden; }
+
+/* ---- Cabin, pond, campfire, person ------------------------------------ */
+.scene { --yl: 250px; --yr: 150px; }          /* ground kept clear at each end */
+.s-spread { left: calc(var(--yl) + (100% - var(--yl) - var(--yr)) * var(--t)) !important; }
+
+.s-cabin { left: 12px; }
+.s-pond  { left: 150px; }
+.s-man   { left: 0; }
+
+.flame { display: block; }
+.flame.f-b { position: absolute; left: 0; bottom: 0; }
+.flame.f-a { animation: flick 0.36s steps(1, end) infinite; }
+.flame.f-b { animation: flick 0.36s steps(1, end) infinite reverse; }
+
+@keyframes flick {
+    0%, 49%   { opacity: 1; }
+    50%, 100% { opacity: 0; }
+}
+
+/* Smoke: small squares that rise, drift and fade. */
+.smoke { position: absolute; left: 50%; bottom: 100%; width: 0; height: 0; }
+.s-cabin .smoke { left: 73%; }
+
+.smoke i {
+    position: absolute;
+    left: -2px;
+    bottom: 0;
+    width: 4px;
+    height: 4px;
+    background: var(--ink);
+    opacity: 0;
+    animation: smoke 3.6s linear infinite;
+}
+
+.smoke i:nth-child(2) { animation-delay: -1.2s; }
+.smoke i:nth-child(3) { animation-delay: -2.4s; }
+
+@keyframes smoke {
+    from { transform: translate(0, 0) scale(0.8); opacity: 0; }
+    15%  { opacity: 0.55; }
+    to   { transform: translate(14px, -46px) scale(1.8); opacity: 0; }
+}
+
+@media (max-width: 640px) {
+    .scene { --yl: 62px; --yr: 96px; }
+    .s-cabin { left: 4px; }
+    .s-pond, .s-man { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .flame.f-a, .flame.f-b, .smoke i { animation: none; }
+    .flame.f-b { opacity: 0; }
+}
