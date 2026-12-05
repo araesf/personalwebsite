@@ -80,16 +80,16 @@ void main() {
     vec2 center = (cell + 0.5) * uPitch;
 
 
-    // A row of three small clouds, each a few overlapping puffs: brightest at
+    // A row of seven small clouds, each a few overlapping puffs: brightest at
     // their middles, fading to the edges, flat underneath, breathing a little.
     // They differ slightly in size and height so the row doesn't look stamped.
     float cloudF = 0.0;
     float n = 0.0;
     if (uCloud.w > 0.5) {
-        for (int i = 0; i < 3; i++) {
-            float fi = float(i) - 1.0;
-            float sc = i == 1 ? 1.0 : (i == 0 ? 0.82 : 0.72);
-            float yo = i == 1 ? 0.0 : (i == 0 ? 0.30 : -0.24);
+        for (int i = 0; i < 7; i++) {
+            float fi = float(i) - 3.0;
+            float sc = mix(0.7, 1.1, hash(vec2(float(i), 4.2)));
+            float yo = mix(-0.55, 0.55, hash(vec2(float(i), 9.6)));
             float hh = uCloud.z * sc;
             vec2 cc = uCloud.xy + vec2(fi * uCloudGap, yo * uCloud.z);
             // q is the cell position in cloud-heights from this cloud's centre.
@@ -109,7 +109,7 @@ void main() {
             // per column.
             float top = cc.y - 0.40 * hh;
             float row = floor((top - gl_FragCoord.y) / uPitch);   // 0 just under the cloud
-            if (row >= 0.0 && abs(q.x) < 1.05 && hash(vec2(cell.x, 21.4)) < 0.6) {
+            if (row >= 0.0 && abs(q.x) < 1.05 && hash(vec2(cell.x, 21.4)) < 0.4) {
                 float h1 = hash(vec2(cell.x, 3.1));
                 float h2 = hash(vec2(cell.x, 7.7));
                 float h3 = hash(vec2(cell.x, 12.9));
@@ -286,10 +286,10 @@ function initBackdrop() {
         const cloud = document.querySelector('.s-cloud');
         const c = cloud && cloud.getBoundingClientRect();
         if (c && c.width) {
-            // The anchor spans the open area; three clouds share it evenly and
+            // The anchor spans the open area; seven clouds share it evenly and
             // shrink if there isn't room for them at full size.
-            const gap = c.width / 3;
-            const h = Math.min(c.height, gap / 2.9);
+            const gap = c.width / 7;
+            const h = Math.min(c.height, gap / 2.7);
             gl.uniform4f(uCloud, (c.left + c.width / 2) * dpr, H - (c.top + c.height / 2) * dpr, h * dpr, 1);
             gl.uniform1f(uCloudGap, gap * dpr);
         }
