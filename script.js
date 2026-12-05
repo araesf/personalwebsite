@@ -28,6 +28,7 @@ precision highp float;
 
 uniform vec2  uRes;
 uniform vec2  uDrift;
+uniform vec4  uCloud;      // cloud: x0, x1, bottom y (canvas px, y-up), w = 1 if present
 uniform float uTime;       // seconds, wrapped hourly to stay precise
 uniform float uPitch;
 uniform vec3  uBg;
@@ -78,30 +79,25 @@ void main() {
     vec2 center = (cell + 0.5) * uPitch;
 
 
-    // Rain: each column drops streaks of squares from the top of the screen.
-    // A streak has a bright head and a tail that fades out above it. Speed,
-    // length and timing are hashed per column, and each column carries two
-    // independent streaks so the fall never looks regimented.
+    // Rain falls only from under the cloud: short streaks of squares, each
+    // with a bright head and a tail fading out above it. Speed, length and
+    // timing are hashed per column.
     float col = cell.x;
-    float row = floor((uRes.y - gl_FragCoord.y) / uPitch);   // 0 at the top
-    float rows = uRes.y / uPitch;
     float n = 0.0;
-    // Only about a quarter of the columns ever rain, one streak at a time,
-    // with long dry gaps in between.
-    for (int i = 0; i < 1; i++) {
-        float k = float(i) * 37.0;
-        if (hash(vec2(col, 21.4)) > 0.26) continue;
-        float h1 = hash(vec2(col, 3.1 + k));
-        float h2 = hash(vec2(col, 7.7 + k));
-        float h3 = hash(vec2(col, 12.9 + k));
-        float speed = mix(4.0, 11.0, h1);                // cells per second
-        float len = mix(6.0, 22.0, h2);                  // tail length, cells
-        float period = rows + len + mix(80.0, 320.0, h3); // gap before the next one
+    float row = floor((uCloud.z - gl_FragCoord.y) / uPitch);   // 0 just under the cloud
+    if (uCloud.w > 0.5 && row >= 0.0 && center.x > uCloud.x && center.x < uCloud.y
+            && hash(vec2(col, 21.4)) < 0.7) {
+        float h1 = hash(vec2(col, 3.1));
+        float h2 = hash(vec2(col, 7.7));
+        float h3 = hash(vec2(col, 12.9));
+        float speed = mix(7.0, 14.0, h1);                // cells per second
+        float len = mix(3.0, 8.0, h2);                   // tail length, cells
+        float period = uCloud.z / uPitch + len + mix(4.0, 30.0, h3);
         float head = mod(uTime * speed + h3 * period, period);
         float d = head - row;                            // cells above the head
         if (d >= 0.0 && d < len) {
             float t = 1.0 - d / len;
-            n = max(n, t * t);
+            n = t * t;
         }
     }
 
@@ -207,6 +203,7 @@ function initBackdrop() {
     const uRes = gl.getUniformLocation(program, 'uRes');
     const uDrift = gl.getUniformLocation(program, 'uDrift');
     const uTime = gl.getUniformLocation(program, 'uTime');
+    const uCloud = gl.getUniformLocation(program, 'uCloud');
     const uPitch = gl.getUniformLocation(program, 'uPitch');
 
     const uBg = gl.getUniformLocation(program, 'uBg');
@@ -248,6 +245,11 @@ function initBackdrop() {
             textBuf.set([b.x0 * dpr, H - b.y1 * dpr, b.x1 * dpr, H - b.y0 * dpr], i * 4);
         });
         gl.uniform4fv(uText, textBuf);
+
+        const cloud = document.querySelector('.s-cloud');
+        const c = cloud && cloud.getBoundingClientRect();
+        if (c && c.width) gl.uniform4f(uCloud, (c.left + c.width * 0.08) * dpr, (c.right - c.width * 0.08) * dpr, H - (c.bottom + 2) * dpr, 1);
+        else gl.uniform4f(uCloud, 0, 0, 0, 0);
     }
 
     // Theme: read the page background so the canvas always matches the CSS.
@@ -611,6 +613,29 @@ fitToScreen();
         '.....tT.....',
         '.....tT.....',
     ];
+    // A rain cloud in the open space to the right of the text. The backdrop
+    // shader reads its position and rains only underneath it.
+    const CLOUD = [
+        '................ccc...........',
+        '..............ccccccc.........',
+        '.........ccccccccccccc........',
+        '........ccccccccccccccccc.....',
+        '.......ccccccccccccccccccc....',
+        '.....cccccccccccccccccccccc...',
+        '....cccccccccccccccccccccccc..',
+        '...cccccccccccccccccccccccccc.',
+        '..ccccccccccccccccccccccccccc.',
+        '.CCCCCCCCCCCCCCCCCCCCCCCCCCCCC',
+        '.CCCCCCCCCCCCCCCCCCCCCCCCCCCC.',
+    ];
+    const cloudRects = CLOUD.map((row, y) => [...row].map((ch, x) => ch === '.' ? '' :
+        `<rect x="${x}" y="${y}" width="1" height="1" style="fill:var(${ch === 'C' ? '--cloud-shade' : '--cloud'})"/>`).join('')).join('');
+    const cloud = document.createElement('div');
+    cloud.className = 's-cloud';
+    cloud.setAttribute('aria-hidden', 'true');
+    cloud.innerHTML = `<svg viewBox="0 0 ${CLOUD[0].length} ${CLOUD.length}" shape-rendering="crispEdges">${cloudRects}</svg>`;
+    document.body.appendChild(cloud);
+
     const WATER = ['........', '.aaaaaa.', 'mmmmmmmm', '.mmmmmm.'];
     const FOOD  = ['..ffff..', '.ffffff.', 'rrrrrrrr', '.rrrrrr.'];
 
