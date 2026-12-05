@@ -34,6 +34,7 @@ uniform float uDark;       // 0 light theme, 1 dark theme
 uniform vec2  uMouse;      // cursor, canvas px (GL y-up), eased
 uniform float uHover;      // 0..1, fades out when the cursor leaves
 uniform vec4  uRip[6];     // ripples: xy origin (px), z age (s), w strength
+uniform vec4  uText;       // text block bounds, canvas px: x0, y0, x1, y1 (y-up)
 
 float hash(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
@@ -111,9 +112,12 @@ void main() {
         }
     }
 
-    // The cursor effects live in the same right-hand area as the field and
-    // fade out toward the text on the left.
-    float reach = smoothstep(0.35, 0.65, center.x / uRes.x);
+    // Over the text the cursor effects drop to a faint wash so the words stay
+    // readable. The change is eased across a margin of a few cells around the
+    // text block, so ripples soften as they pass under it instead of cutting off.
+    vec2 out_ = max(max(uText.xy - center, center - uText.zw), 0.0);
+    float overText = 1.0 - smoothstep(0.0, 5.0, length(out_) / uPitch);
+    float reach = mix(1.0, 0.25, overText);
     n = clamp(n + reach * (0.75 * lens + 0.9 * wave), 0.0, 1.0);
 
     // Quantize after the taper into a few flat opacity steps.
@@ -187,6 +191,24 @@ function initBackdrop() {
     const uMouse = gl.getUniformLocation(program, 'uMouse');
     const uHover = gl.getUniformLocation(program, 'uHover');
     const uRip = gl.getUniformLocation(program, 'uRip');
+    const uText = gl.getUniformLocation(program, 'uText');
+
+    // Bounds of the visible text (union of the page's blocks), so the shader
+    // can calm the ripples down over it.
+    function measureText() {
+        const shell = document.querySelector('.shell');
+        if (!shell) return;
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (const el of shell.children) {
+            const r = el.getBoundingClientRect();
+            if (!r.width || !r.height) continue;
+            x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top);
+            x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
+        }
+        if (x0 === Infinity) return;
+        const H = canvas.height;
+        gl.uniform4f(uText, x0 * dpr, H - y1 * dpr, x1 * dpr, H - y0 * dpr);
+    }
 
     // Theme: read the page background so the canvas always matches the CSS.
     function applyTheme() {
@@ -209,6 +231,7 @@ function initBackdrop() {
         gl.viewport(0, 0, w, h);
         gl.uniform2f(uRes, w, h);
         gl.uniform1f(uPitch, PITCH * dpr);
+        measureText();
         return true;
     }
 
@@ -275,6 +298,11 @@ function initBackdrop() {
     }
 
     resize();
+    measureText();
+    // Re-measure after fitToScreen has settled the type size.
+    window.addEventListener('load', () => requestAnimationFrame(measureText));
+    document.fonts && document.fonts.ready.then(() => requestAnimationFrame(measureText));
+    window.addEventListener('resize', () => requestAnimationFrame(measureText));
 
     const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 
