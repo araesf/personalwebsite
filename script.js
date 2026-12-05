@@ -81,21 +81,25 @@ void main() {
     vec2 center = (cell + 0.5) * uPitch;
 
 
-    // One row of ten small clouds that stay put, close enough together
-    // that neighbours touch and overlap. They share a single flat baseline
-    // snapped to the grid and vary a little in size.
+    // One row of ten storm clouds that stay put, close enough together that
+    // neighbours touch and overlap. They hang from roughly one baseline,
+    // snapped to the grid, and vary in size.
     float cloudF = 0.0;
+    float cloudLow = 9.0;      // how far above the row's baseline this cell is
     float n = 0.0;
     if (uCloud.w > 0.5) {
         float span = 10.0 * uCloudGap;
         float baseY = floor((uCloud.y - 0.4 * uCloud.z) / uPitch) * uPitch;
+        cloudLow = (center.y - baseY) / uPitch;       // cells above the shared baseline
         for (int i = 0; i < 10; i++) {
             float fi = float(i);
             // Fixed spot in the row, nudged so the spacing isn't perfectly even.
             float px = (fi + 0.5 + 0.7 * (hash(vec2(fi, 6.6)) - 0.5)) * uCloudGap;
             float sc = mix(0.75, 1.9, hash(vec2(fi, 4.2)));   // some small, some tall
             float hh = uCloud.z * sc;
-            vec2 cc = vec2(uCloud.x - 0.5 * span + px, baseY + 0.40 * hh);
+            // Undersides hang unevenly: each cloud sits 0, 1 or 2 cells low.
+            float sag = floor(hash(vec2(fi, 15.3)) * 3.0) * uPitch;
+            vec2 cc = vec2(uCloud.x - 0.5 * span + px, baseY - sag + 0.40 * hh);
             float br = 0.03 * sin(uTime * 0.6 + fi * 2.1);
             // q is the cell position in cloud-heights from this cloud's centre.
             vec2 q = (center - cc) / hh;
@@ -106,7 +110,8 @@ void main() {
             f = max(f, 1.0 - length(q - vec2( 0.86, -0.09)) / (0.36 - br));
             f = max(f, 1.0 - length(vec2(q.x * 0.42, q.y + 0.2)) / 0.42);   // body
             f *= smoothstep(-0.46, -0.34, q.y);                             // flat base
-            cloudF = max(cloudF, clamp(f * 2.4, 0.0, 1.0));
+            float fc = clamp(f * 2.4, 0.0, 1.0);
+            cloudF = max(cloudF, fc);
 
             // Rain: short streaks falling from under the cloud, a bright head
             // and a tail fading out above it. Speed, length and timing vary
@@ -208,6 +213,9 @@ void main() {
 
     float cv = step(0.25, cloudF);   // every cloud square fully lit, no gray edge
     vec3 cloudInk = mix(vec3(0.62, 0.80, 1.0), vec3(1.0), uDark);   // pure white on dark, sky blue on light
+    // Thundercloud: white on top, a heavy storm-blue belly underneath.
+    vec3 belly = mix(vec3(0.30, 0.38, 0.58), vec3(0.36, 0.44, 0.66), uDark);
+    cloudInk = mix(cloudInk, belly, step(cloudLow, 1.0));   // the bottom row and whatever hangs below it
     color = mix(color, cloudInk, mask * calm * cv);
 
     gl_FragColor = vec4(color, 1.0);
