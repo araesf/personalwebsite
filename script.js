@@ -1,10 +1,9 @@
 // ============================================
 // Halftone-dithered backdrop
 //
-// A full-screen WebGL quad. A domain-warped fbm field is sampled once per
-// grid cell, and each cell is drawn as a square whose size and ink density
-// track that sample — the newsprint-dot look, generated procedurally so
-// there is no video or image to ship.
+// A full-screen WebGL quad drawing a fixed grid of equal squares. A
+// domain-warped fbm field is sampled once per cell and sets only that
+// square's ink density, so the pattern drifts without any size changes.
 //
 // A second, coarser field picks the cell's hue off a cosine palette. It is
 // quantized hard, so the page reads as flat blocks of colour rather than a
@@ -91,13 +90,13 @@ void main() {
     // so it thins out into the baseline grid instead of ending on a hard line.
     n *= smoothstep(0.14, 0.82, center.x / uRes.x);
 
-    // Quantize after the taper: dot sizes stay on discrete steps.
-    float v = clamp(floor(n * 8.0) / 7.0, 0.0, 1.0);
+    // Quantize after the taper into a few flat opacity steps.
+    float v = clamp(floor(n * 4.0) / 3.0, 0.0, 1.0);
 
-    // Square dot, antialiased at the edge.
-    float half_ = 0.5 * uPitch * mix(0.24, 0.86, v);
+    // Every cell is the same square on a fixed grid; only its ink changes.
+    float half_ = 0.5 * uPitch * 0.62;
     vec2 d = abs(gl_FragCoord.xy - center);
-    float mask = 1.0 - smoothstep(half_ - 1.0, half_ + 1.0, max(d.x, d.y));
+    float mask = 1.0 - smoothstep(half_ - 0.5, half_ + 0.5, max(d.x, d.y));
 
     // Hue is drawn per cell from the cell's own coordinate — a fixed random
     // colour each, confetti rather than regions. Hashing the cell (not the
@@ -106,7 +105,7 @@ void main() {
     float hue = hash(cell + 17.3);
     vec3 ink = hsv2rgb(vec3(hue, 0.78, 0.88));
 
-    float density = mask * mix(0.16, 0.62, v);
+    float density = mask * mix(0.06, 0.55, v);
     gl_FragColor = vec4(mix(uBg, ink, density), 1.0);
 }
 `;
