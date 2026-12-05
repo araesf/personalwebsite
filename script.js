@@ -91,7 +91,8 @@ void main() {
 
     // Anchor the field to the right edge and taper it off toward the left,
     // so it thins out into the baseline grid instead of ending on a hard line.
-    n *= smoothstep(0.14, 0.82, center.x / uRes.x);
+    float side = smoothstep(0.14, 0.82, center.x / uRes.x);
+    n *= side;
 
     // Cursor: a soft lens of ink around the pointer, plus rings that spread
     // out from wherever it has been. Distances are measured in cells so the
@@ -110,7 +111,10 @@ void main() {
         }
     }
 
-    n = clamp(n + 0.75 * lens + 0.9 * wave, 0.0, 1.0);
+    // The cursor effects live in the same right-hand area as the field and
+    // fade out toward the text on the left.
+    float reach = smoothstep(0.35, 0.65, center.x / uRes.x);
+    n = clamp(n + reach * (0.75 * lens + 0.9 * wave), 0.0, 1.0);
 
     // Quantize after the taper into a few flat opacity steps.
     float v = clamp(floor(n * 4.0) / 3.0, 0.0, 1.0);
