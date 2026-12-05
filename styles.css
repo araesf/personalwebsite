@@ -540,24 +540,20 @@ body {
 .dog { touch-action: none; cursor: grab; }
 .dog.held { cursor: grabbing; z-index: 4; }
 
-/* ---- Rain cloud, in the open space right of the text ----------------- */
-:root { --cloud: #c9d1da; --cloud-shade: #a7b1bd; }
-:root[data-theme-resolved="dark"] { --cloud: #e6eaef; --cloud-shade: #b4bcc6; }
-
+/* ---- Rain cloud anchor (drawn by the backdrop shader) ---------------- */
 .s-cloud {
     position: fixed;
-    top: 9%;
+    top: 40%;
     left: calc(640px + (100vw - 640px) * 0.5);
-    width: 180px;
-    transform: translateX(-50%);
-    z-index: 1;
+    width: 250px;
+    height: 100px;
+    transform: translate(-50%, -50%);
+    visibility: hidden;
     pointer-events: none;
-    line-height: 0;
 }
-
-.s-cloud svg { display: block; width: 100%; height: auto; }
 
 /* No open space beside the text on narrow screens. */
 @media (max-width: 900px) {
     .s-cloud { display: none; }
 }
+

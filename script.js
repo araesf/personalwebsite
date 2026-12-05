@@ -28,7 +28,7 @@ precision highp float;
 
 uniform vec2  uRes;
 uniform vec2  uDrift;
-uniform vec4  uCloud;      // cloud: x0, x1, bottom y (canvas px, y-up), w = 1 if present
+uniform vec4  uCloud;      // cloud: centre x, centre y, height (canvas px, y-up), w = 1 if shown
 uniform float uTime;       // seconds, wrapped hourly to stay precise
 uniform float uPitch;
 uniform vec3  uBg;
@@ -79,25 +79,40 @@ void main() {
     vec2 center = (cell + 0.5) * uPitch;
 
 
-    // Rain falls only from under the cloud: short streaks of squares, each
-    // with a bright head and a tail fading out above it. Speed, length and
-    // timing are hashed per column.
-    float col = cell.x;
+    // Cloud: a few overlapping puffs, brightest at their middles and fading
+    // to the edges, with a flat underside. Each puff breathes a little.
+    // q is the cell position in cloud-heights from the cloud's centre.
+    float cloudF = 0.0;
     float n = 0.0;
-    float row = floor((uCloud.z - gl_FragCoord.y) / uPitch);   // 0 just under the cloud
-    if (uCloud.w > 0.5 && row >= 0.0 && center.x > uCloud.x && center.x < uCloud.y
-            && hash(vec2(col, 21.4)) < 0.7) {
-        float h1 = hash(vec2(col, 3.1));
-        float h2 = hash(vec2(col, 7.7));
-        float h3 = hash(vec2(col, 12.9));
-        float speed = mix(7.0, 14.0, h1);                // cells per second
-        float len = mix(3.0, 8.0, h2);                   // tail length, cells
-        float period = uCloud.z / uPitch + len + mix(4.0, 30.0, h3);
-        float head = mod(uTime * speed + h3 * period, period);
-        float d = head - row;                            // cells above the head
-        if (d >= 0.0 && d < len) {
-            float t = 1.0 - d / len;
-            n = t * t;
+    if (uCloud.w > 0.5) {
+        vec2 q = (center - uCloud.xy) / uCloud.z;
+        float br = 0.03 * sin(uTime * 0.6);
+        float f = 0.0;
+        f = max(f, 1.0 - length(q - vec2(-0.78, -0.06)) / (0.40 + br));
+        f = max(f, 1.0 - length(q - vec2(-0.26,  0.20)) / (0.56 - br));
+        f = max(f, 1.0 - length(q - vec2( 0.34,  0.13)) / (0.50 + br));
+        f = max(f, 1.0 - length(q - vec2( 0.86, -0.09)) / (0.36 - br));
+        f = max(f, 1.0 - length(vec2(q.x * 0.42, q.y + 0.2)) / 0.42);   // body
+        f *= smoothstep(-0.46, -0.34, q.y);                             // flat base
+        cloudF = clamp(f * 1.5, 0.0, 1.0);
+
+        // Rain: short streaks falling from under the cloud, a bright head and
+        // a tail fading out above it. Speed, length and timing vary per column.
+        float top = uCloud.y - 0.40 * uCloud.z;
+        float row = floor((top - gl_FragCoord.y) / uPitch);   // 0 just under the cloud
+        if (row >= 0.0 && abs(q.x) < 1.05 && hash(vec2(cell.x, 21.4)) < 0.7) {
+            float h1 = hash(vec2(cell.x, 3.1));
+            float h2 = hash(vec2(cell.x, 7.7));
+            float h3 = hash(vec2(cell.x, 12.9));
+            float speed = mix(7.0, 14.0, h1);                // cells per second
+            float len = mix(3.0, 7.0, h2);                   // tail length, cells
+            float period = top / uPitch + len + mix(4.0, 30.0, h3);
+            float head = mod(uTime * speed + h3 * period, period);
+            float fall = head - row;                         // cells above the head
+            if (fall >= 0.0 && fall < len) {
+                float t = 1.0 - fall / len;
+                n = t * t;
+            }
         }
     }
 
@@ -154,9 +169,20 @@ void main() {
 
     // Behind the text the pattern is turned well down so the words stay easy
     // to read, easing back to full strength a few cells past the text.
-    float base = mix(0.06, 0.55, v) * (1.0 - 0.78 * overText);
-    float density = mask * (base + 0.16 * touch);
-    gl_FragColor = vec4(mix(uBg, ink, density), 1.0);
+    float calm = 1.0 - 0.78 * overText;
+    float density = mask * (0.06 * calm + 0.16 * touch);
+    vec3 color = mix(uBg, ink, density);
+
+    // Rain is blue.
+    vec3 rainInk = mix(vec3(0.20, 0.47, 0.90), vec3(0.38, 0.66, 1.0), uDark);
+    color = mix(color, rainInk, mask * calm * mix(0.0, 0.95, v) * step(0.001, v));
+
+    // Cloud: soft whites on dark, soft grays on light, in a few flat steps.
+    float cv = floor(cloudF * 5.0) / 5.0;
+    vec3 cloudInk = mix(vec3(0.62, 0.66, 0.72), vec3(0.93, 0.95, 0.98), uDark);
+    color = mix(color, cloudInk, mask * calm * cv * 0.95);
+
+    gl_FragColor = vec4(color, 1.0);
 }
 `;
 
@@ -248,7 +274,7 @@ function initBackdrop() {
 
         const cloud = document.querySelector('.s-cloud');
         const c = cloud && cloud.getBoundingClientRect();
-        if (c && c.width) gl.uniform4f(uCloud, (c.left + c.width * 0.08) * dpr, (c.right - c.width * 0.08) * dpr, H - (c.bottom + 2) * dpr, 1);
+        if (c && c.width) gl.uniform4f(uCloud, (c.left + c.width / 2) * dpr, H - (c.top + c.height / 2) * dpr, c.height * dpr, 1);
         else gl.uniform4f(uCloud, 0, 0, 0, 0);
     }
 
@@ -613,27 +639,12 @@ fitToScreen();
         '.....tT.....',
         '.....tT.....',
     ];
-    // A rain cloud in the open space to the right of the text. The backdrop
-    // shader reads its position and rains only underneath it.
-    const CLOUD = [
-        '................ccc...........',
-        '..............ccccccc.........',
-        '.........ccccccccccccc........',
-        '........ccccccccccccccccc.....',
-        '.......ccccccccccccccccccc....',
-        '.....cccccccccccccccccccccc...',
-        '....cccccccccccccccccccccccc..',
-        '...cccccccccccccccccccccccccc.',
-        '..ccccccccccccccccccccccccccc.',
-        '.CCCCCCCCCCCCCCCCCCCCCCCCCCCCC',
-        '.CCCCCCCCCCCCCCCCCCCCCCCCCCCC.',
-    ];
-    const cloudRects = CLOUD.map((row, y) => [...row].map((ch, x) => ch === '.' ? '' :
-        `<rect x="${x}" y="${y}" width="1" height="1" style="fill:var(${ch === 'C' ? '--cloud-shade' : '--cloud'})"/>`).join('')).join('');
+    // Invisible anchor for the rain cloud. The backdrop shader reads its box
+    // and draws the cloud and the rain out of grid squares; CSS decides where
+    // it sits and whether it shows at all.
     const cloud = document.createElement('div');
     cloud.className = 's-cloud';
     cloud.setAttribute('aria-hidden', 'true');
-    cloud.innerHTML = `<svg viewBox="0 0 ${CLOUD[0].length} ${CLOUD.length}" shape-rendering="crispEdges">${cloudRects}</svg>`;
     document.body.appendChild(cloud);
 
     const WATER = ['........', '.aaaaaa.', 'mmmmmmmm', '.mmmmmm.'];
