@@ -102,7 +102,7 @@ void main() {
             f = max(f, 1.0 - length(q - vec2( 0.86, -0.09)) / (0.36 - br));
             f = max(f, 1.0 - length(vec2(q.x * 0.42, q.y + 0.2)) / 0.42);   // body
             f *= smoothstep(-0.46, -0.34, q.y);                             // flat base
-            cloudF = max(cloudF, clamp(f * 1.5, 0.0, 1.0));
+            cloudF = max(cloudF, clamp(f * 2.4, 0.0, 1.0));
 
             // Rain: short streaks falling from under the cloud, a bright head
             // and a tail fading out above it. Speed, length and timing vary
@@ -189,8 +189,8 @@ void main() {
 
     // Cloud: soft whites on dark, soft grays on light, in a few flat steps.
     float cv = floor(cloudF * 5.0) / 5.0;
-    vec3 cloudInk = mix(vec3(0.62, 0.66, 0.72), vec3(0.93, 0.95, 0.98), uDark);
-    color = mix(color, cloudInk, mask * calm * cv * 0.95);
+    vec3 cloudInk = mix(vec3(0.62, 0.66, 0.72), vec3(1.0), uDark);   // pure white on dark
+    color = mix(color, cloudInk, mask * calm * cv);
 
     gl_FragColor = vec4(color, 1.0);
 }
