@@ -127,7 +127,7 @@ body {
 
 /* Experience / Education */
 .work + .work {
-    margin-top: 1rem;
+    margin-top: 1.4rem;
 }
 
 .label {
@@ -136,9 +136,7 @@ body {
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--faint);
-    padding-bottom: 0.55rem;
-    border-bottom: 1px solid var(--rule);
-    margin-bottom: 0.25rem;
+    margin-bottom: 0.4rem;
 }
 
 .rows {
@@ -150,8 +148,7 @@ body {
     grid-template-columns: 1.2rem minmax(0, auto) 1fr auto;
     align-items: baseline;
     gap: 0 0.6rem;
-    padding: 0.45rem 0;
-    border-bottom: 1px solid var(--rule);
+    padding: 0.3rem 0;
 }
 
 .row-icon {
@@ -172,10 +169,13 @@ body {
     font-weight: 600;
     font-size: 0.95rem;
     white-space: nowrap;
+    text-decoration: none;
+}
+
+.row-name:hover {
     text-decoration: underline;
     text-underline-offset: 3px;
     text-decoration-thickness: 1px;
-    text-decoration-color: var(--rule);
 }
 
 /* A row is always exactly one line: the description clips before it wraps. */
@@ -201,12 +201,7 @@ body {
 }
 
 .quote {
-    padding: 0.7rem 0;
-    border-bottom: 1px solid var(--rule);
-}
-
-.quote:first-child {
-    border-top: 1px solid var(--rule);
+    padding: 0.6rem 0;
 }
 
 .quote blockquote {
@@ -242,10 +237,15 @@ body {
 .tail button {
     color: var(--muted);
     font-size: 0.9rem;
+    text-decoration: none;
+}
+
+.tail a:hover,
+.tail button:hover {
+    color: var(--ink);
     text-decoration: underline;
     text-underline-offset: 3px;
     text-decoration-thickness: 1px;
-    text-decoration-color: var(--rule);
 }
 
 .tail button {
