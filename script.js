@@ -80,22 +80,25 @@ void main() {
     vec2 center = (cell + 0.5) * uPitch;
 
 
-    // A row of ten small clouds, each a few overlapping puffs: brightest at
-    // their middles, fading to the edges, flat underneath, breathing a little.
-    // They differ slightly in size and height so the row doesn't look stamped.
+    // One tidy row of five clouds. They share a single flat baseline snapped
+    // to the grid, vary a little in size, and drift slowly to the right; a
+    // cloud shrinks away at the right end of the row and grows back in at
+    // the left.
     float cloudF = 0.0;
     float n = 0.0;
     if (uCloud.w > 0.5) {
-        for (int i = 0; i < 10; i++) {
-            float fi = float(i) - 4.5;
-            float sc = mix(0.7, 1.1, hash(vec2(float(i), 4.2)));
-            // Alternate high and low so neighbours sit apart instead of merging.
-            float yo = (mod(float(i), 2.0) < 0.5 ? 0.95 : -0.95) + mix(-0.3, 0.3, hash(vec2(float(i), 9.6)));
+        float span = 5.0 * uCloudGap;
+        float baseY = floor((uCloud.y - 0.4 * uCloud.z) / uPitch) * uPitch;
+        for (int i = 0; i < 5; i++) {
+            float fi = float(i);
+            float px = mod(fi * uCloudGap + uTime * 0.9 * uPitch, span);   // along the row
+            float edge = smoothstep(0.0, 0.45 * uCloudGap, px) * smoothstep(0.0, 0.45 * uCloudGap, span - px);
+            float sc = mix(0.8, 1.12, hash(vec2(fi, 4.2))) * mix(0.35, 1.0, edge);
             float hh = uCloud.z * sc;
-            vec2 cc = uCloud.xy + vec2(fi * uCloudGap, yo * uCloud.z);
+            vec2 cc = vec2(uCloud.x - 0.5 * span + px, baseY + 0.40 * hh);
+            float br = 0.03 * sin(uTime * 0.6 + fi * 2.1);
             // q is the cell position in cloud-heights from this cloud's centre.
             vec2 q = (center - cc) / hh;
-            float br = 0.03 * sin(uTime * 0.6 + fi * 2.1);
             float f = 0.0;
             f = max(f, 1.0 - length(q - vec2(-0.78, -0.06)) / (0.40 + br));
             f = max(f, 1.0 - length(q - vec2(-0.26,  0.20)) / (0.56 - br));
@@ -103,14 +106,14 @@ void main() {
             f = max(f, 1.0 - length(q - vec2( 0.86, -0.09)) / (0.36 - br));
             f = max(f, 1.0 - length(vec2(q.x * 0.42, q.y + 0.2)) / 0.42);   // body
             f *= smoothstep(-0.46, -0.34, q.y);                             // flat base
-            cloudF = max(cloudF, clamp(f * 2.4, 0.0, 1.0));
+            cloudF = max(cloudF, clamp(f * 2.4, 0.0, 1.0) * step(0.08, edge));
 
             // Rain: short streaks falling from under the cloud, a bright head
             // and a tail fading out above it. Speed, length and timing vary
             // per column.
             float top = cc.y - 0.40 * hh;
             float row = floor((top - gl_FragCoord.y) / uPitch);   // 0 just under the cloud
-            if (row >= 0.0 && abs(q.x) < 1.05 && hash(vec2(cell.x, 21.4)) < 0.3) {
+            if (row >= 0.0 && abs(q.x) < 1.05 && edge > 0.5 && hash(vec2(cell.x, 21.4)) < 0.3) {
                 float h1 = hash(vec2(cell.x, 3.1));
                 float h2 = hash(vec2(cell.x, 7.7));
                 float h3 = hash(vec2(cell.x, 12.9));
@@ -287,10 +290,10 @@ function initBackdrop() {
         const cloud = document.querySelector('.s-cloud');
         const c = cloud && cloud.getBoundingClientRect();
         if (c && c.width) {
-            // The anchor spans the open area; ten clouds share it evenly and
+            // The anchor spans the open area; five clouds share it evenly and
             // shrink if there isn't room for them at full size.
-            const gap = c.width / 10;
-            const h = Math.min(c.height, gap / 2.2);
+            const gap = c.width / 5;
+            const h = Math.min(c.height, gap / 2.9);
             gl.uniform4f(uCloud, (c.left + c.width / 2) * dpr, H - (c.top + c.height / 2) * dpr, h * dpr, 1);
             gl.uniform1f(uCloudGap, gap * dpr);
         }
