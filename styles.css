@@ -535,3 +535,7 @@ body {
 
 .quote blockquote, .quote-original { font-size: 0.875rem; }
 .quote figcaption { font-size: 0.78rem; margin-top: 0.25rem; }
+
+/* Dog can be picked up and dropped. */
+.dog { touch-action: none; cursor: grab; }
+.dog.held { cursor: grabbing; z-index: 4; }

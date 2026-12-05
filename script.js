@@ -645,9 +645,10 @@ fitToScreen();
     if (state === 'sleep') setAsleep(true);
 
     let frame = 'sit', shown = null;
+    let lift = 0;                        // px above the ground (drag / fall)
     function draw() {
         if (shown !== frame) { body.innerHTML = frames[frame]; shown = frame; }
-        dog.style.transform = `translateX(${x}px)`;
+        dog.style.transform = `translate(${x}px, ${-lift}px)`;
         body.style.transform = `scaleX(${dir})`;
     }
 
@@ -674,8 +675,10 @@ fitToScreen();
 
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let heartClock = 0;
+    let justDragged = false;
     dog.addEventListener('click', () => {
-        if (state === 'sleep') return;
+        if (justDragged) { justDragged = false; return; }
+        if (state === 'sleep' || state === 'drag' || state === 'fall') return;
         state = 'pet'; goal = null;
         stateLeft = 2.6;
         heartClock = 0;
@@ -684,6 +687,42 @@ fitToScreen();
     });
 
     if (still) { setAsleep(false); state = 'sit'; frame = 'sit'; draw(); return; }
+
+    // ---- Drag and drop ---------------------------------------------------------
+    // Press and move to pick the dog up; let go and it drops back to the
+    // ground. A press without movement still counts as a pet.
+    let grab = null, vy = 0;
+    dog.addEventListener('pointerdown', (e) => {
+        if (state === 'sleep' || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        const r = dog.getBoundingClientRect();
+        grab = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: e.clientX - r.left, oy: r.bottom - e.clientY, moved: false };
+        try { dog.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    dog.addEventListener('pointermove', (e) => {
+        if (!grab || e.pointerId !== grab.id) return;
+        if (!grab.moved && Math.hypot(e.clientX - grab.sx, e.clientY - grab.sy) < 5) return;
+        if (!grab.moved) {
+            grab.moved = true;
+            state = 'drag'; goal = null; stateLeft = 1e9;
+            dog.classList.add('held');
+        }
+        const ground = window.innerHeight - 4;
+        const nx = e.clientX - grab.ox;
+        if (Math.abs(nx - x) > 1) dir = nx > x ? 1 : -1;
+        x = Math.max(0, Math.min(maxX(), nx));
+        lift = Math.max(0, Math.min(ground - H * PX, ground - e.clientY - grab.oy));
+    });
+    function release(e) {
+        if (!grab || e.pointerId !== grab.id) return;
+        if (grab.moved) {
+            justDragged = true;
+            setTimeout(() => { justDragged = false; }, 50);
+            state = 'fall'; vy = 0; stateLeft = 1e9;
+        }
+        grab = null;
+    }
+    dog.addEventListener('pointerup', release);
+    dog.addEventListener('pointercancel', release);
 
     // ---- Loop -----------------------------------------------------------------
     const SPEED = 34;                    // px per second
@@ -721,7 +760,14 @@ fitToScreen();
             else pickNext();
         }
 
-        if (state === 'walk') {
+        if (state === 'drag') {
+            frame = Math.floor(clock / 0.1) % 2 ? 'walkB' : 'walkA';   // paddling legs
+        } else if (state === 'fall') {
+            vy += 1800 * dt;
+            lift -= vy * dt;
+            frame = 'walkA';
+            if (lift <= 0) { lift = 0; dog.classList.remove('held'); state = 'sit'; stateLeft = 1.5 + Math.random() * 2; }
+        } else if (state === 'walk') {
             x += dir * SPEED * dt;
             if (x <= 0) { x = 0; dir = 1; }
             if (x >= maxX()) { x = maxX(); dir = -1; }
