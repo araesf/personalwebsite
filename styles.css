@@ -767,3 +767,9 @@ html.js.scrolls body { overflow: auto; }
     outline: 2px solid var(--ink);
     outline-offset: 2px;
 }
+
+/* ---- One typeface everywhere ---------------------------------------------- */
+/* Buttons and form controls don't inherit the page font by default, so every
+   element is told to; the only font named anywhere is the one on <body>. */
+*, *::before, *::after { font-family: inherit; }
+html { font-family: Arial, Helvetica, sans-serif; }
