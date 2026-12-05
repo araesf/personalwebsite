@@ -24,7 +24,11 @@ void main() {
 `;
 
 const FRAG = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
+#else
+precision mediump float;
+#endif
 
 uniform vec2  uRes;
 uniform vec2  uDrift;
@@ -300,7 +304,7 @@ function initBackdrop() {
     // date...) rather than one big block, so the pattern flows through the
     // gaps between them and only calms down right behind the words.
     const TEXT_SEL = '.display, .intro p, .label, .row-icon, .row-name, .row-desc, .row-year, ' +
-        '.quote blockquote, .quote-original, .quote figcaption, .card, .tail a, .tail button';
+        '.quote blockquote, .quote-original, .quote figcaption, .songs, .tail a, .tail button';
     const MAX_BOXES = 32;
     const textBuf = new Float32Array(MAX_BOXES * 4);
 
@@ -309,7 +313,7 @@ function initBackdrop() {
         const boxes = [];
         for (const el of document.querySelectorAll(TEXT_SEL)) {
             let r;
-            if (el.tagName === 'IMG' || el.classList.contains('card')) r = el.getBoundingClientRect();
+            if (el.tagName === 'IMG' || el.classList.contains('songs')) r = el.getBoundingClientRect();
             else { range.selectNodeContents(el); r = range.getBoundingClientRect(); }
             if (!r.width || !r.height) continue;
             // Join pieces that sit side by side on the same line.
@@ -455,6 +459,9 @@ function initBackdrop() {
         gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
 
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); canvas.style.visibility = 'hidden'; });
+    canvas.addEventListener('webglcontextrestored', () => { location.reload(); });
+
     resize();
     measureText();
     // Re-measure after fitToScreen has settled the type size.
@@ -467,6 +474,7 @@ function initBackdrop() {
 
     if (still.matches) {
         render(0);
+        document.addEventListener('themechange', () => { sky = skyTarget; render(0); });
         window.addEventListener('resize', () => { resize(); render(0); });
         return;
     }
@@ -561,6 +569,8 @@ function fitToScreen() {
         size -= 0.25;
         root.style.fontSize = size + 'px';
     }
+    // Last resort on a very short screen: scroll rather than cut text off.
+    root.classList.toggle('scrolls', tooTall());
 }
 
 window.addEventListener('resize', fitToScreen);
