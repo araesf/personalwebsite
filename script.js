@@ -108,7 +108,7 @@ void main() {
             float dr = distance(center, r.xy) / uPitch;
             float front = r.z * 26.0;                 // cells per second
             float ring = exp(-(dr - front) * (dr - front) / 9.0);
-            wave += r.w * ring * exp(-r.z * 1.0);
+            wave += r.w * ring * exp(-r.z * 1.8);
         }
     }
 
@@ -117,8 +117,11 @@ void main() {
     // text block, so ripples soften as they pass under it instead of cutting off.
     vec2 out_ = max(max(uText.xy - center, center - uText.zw), 0.0);
     float overText = 1.0 - smoothstep(0.0, 5.0, length(out_) / uPitch);
-    float reach = mix(1.0, 0.25, overText);
-    n = clamp(n + reach * (0.75 * lens + 0.9 * wave), 0.0, 1.0);
+    float reach = mix(1.0, 0.35, overText);
+
+    // Kept out of the quantizer below: the cursor only tints each square a
+    // little darker, smoothly, instead of jumping it up whole steps.
+    float touch = reach * clamp(0.5 * lens + 0.6 * wave, 0.0, 1.0);
 
     // Quantize after the taper into a few flat opacity steps.
     float v = clamp(floor(n * 4.0) / 3.0, 0.0, 1.0);
@@ -137,7 +140,7 @@ void main() {
     // on the dark theme.
     vec3 ink = mix(vec3(mix(0.0, 0.8, shade)), vec3(mix(1.0, 0.3, shade)), uDark);
 
-    float density = mask * mix(0.06, 0.55, v);
+    float density = mask * (mix(0.06, 0.55, v) + 0.16 * touch);
     gl_FragColor = vec4(mix(uBg, ink, density), 1.0);
 }
 `;
@@ -257,13 +260,13 @@ function initBackdrop() {
         target.x = e.clientX; target.y = e.clientY;
         hoverTarget = 1;
         if (!lastDrop || Math.hypot(e.clientX - lastDrop.x, e.clientY - lastDrop.y) > PITCH * 6) {
-            addRipple(e.clientX, e.clientY, 0.8);
+            addRipple(e.clientX, e.clientY, 0.5);
             lastDrop = { x: e.clientX, y: e.clientY };
         }
     }, { passive: true });
 
     window.addEventListener('pointerdown', (e) => {
-        addRipple(e.clientX, e.clientY, 1.4);
+        addRipple(e.clientX, e.clientY, 0.9);
     }, { passive: true });
 
     document.addEventListener('pointerleave', () => { hoverTarget = 0; });
