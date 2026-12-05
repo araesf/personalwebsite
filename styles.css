@@ -1,9 +1,9 @@
 :root {
-    --bg: #f7f6f2;
-    --ink: #171614;
-    --muted: #6e6a62;
-    --faint: #97928a;
-    --rule: rgba(23, 22, 20, 0.11);
+    --bg: #ffffff;
+    --ink: #000000;
+    --muted: #555555;
+    --faint: #888888;
+    --rule: rgba(0, 0, 0, 0.12);
 }
 
 * {
@@ -116,6 +116,7 @@ body {
     object-fit: contain;
     border-radius: 3px;
     align-self: center;
+    filter: grayscale(1);
     transition: transform 0.2s ease;
 }
 
