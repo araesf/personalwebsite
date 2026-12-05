@@ -817,14 +817,14 @@ fitToScreen();
     dog.addEventListener('pointercancel', release);
 
     // ---- Loop -----------------------------------------------------------------
-    const SPEED = 34;                    // px per second
+    const SPEED = 44;                    // px per second
 
     function pickNext() {
         const r = Math.random();
         goal = null;
-        if (r < 0.38) { state = 'walk'; stateLeft = 3 + Math.random() * 4; if (Math.random() < 0.4) dir = -dir; }
-        else if (r < 0.58) { state = 'sit'; stateLeft = 3 + Math.random() * 4; }
-        else { state = 'goto'; goal = { kind: r < 0.72 ? 'drink' : r < 0.86 ? 'eat' : 'sleep' }; stateLeft = 60; }
+        if (r < 0.72) { state = 'walk'; stateLeft = 6 + Math.random() * 9; if (Math.random() < 0.35) dir = -dir; }
+        else if (r < 0.82) { state = 'sit'; stateLeft = 1.5 + Math.random() * 2; }
+        else { state = 'goto'; goal = { kind: r < 0.88 ? 'drink' : r < 0.94 ? 'eat' : 'sleep' }; stateLeft = 60; }
     }
 
     let prev = null, clock = 0;
