@@ -222,9 +222,6 @@ body {
     color: var(--faint);
 }
 
-.quote figcaption::before {
-    content: "\2014\00a0";
-}
 
 /* Music */
 .music {
@@ -353,7 +350,7 @@ body {
 
 .dog-heart {
     position: absolute;
-    bottom: 34px;
+    bottom: 44px;
     color: #e0607a;
     font-size: 14px;
     line-height: 1;
@@ -457,5 +454,48 @@ body {
 
 /* Leave a strip along the bottom for the dog to walk in. */
 .shell {
-    padding-bottom: 56px;
+    padding-bottom: 72px;
 }
+
+/* ---- Calmer type: lighter weights, more air ------------------------- */
+.masthead { margin-bottom: 1.4rem; }
+
+.intro { max-width: 32rem; margin-bottom: 2.4rem; }
+.intro p { line-height: 1.7; margin-bottom: 1rem; }
+.lede { font-weight: 400; }
+
+.label { font-weight: 400; letter-spacing: 0.14em; margin-bottom: 0.6rem; }
+
+.row { padding: 0.36rem 0; gap: 0 0.75rem; }
+.row-name { font-weight: 400; }
+
+.work + .work { margin-top: 1.9rem; }
+.tail { margin-top: 2.2rem; gap: 1.6rem; }
+
+.quote { padding: 0.75rem 0; }
+.music { margin-top: 1.9rem; }
+
+/* ---- Scenery along the bottom: doghouse and trees ------------------- */
+.scene {
+    --spx: 3px;
+    position: fixed;
+    right: 24px;
+    bottom: 4px;
+    z-index: 1;
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    pointer-events: none;
+    line-height: 0;
+}
+
+.scene svg { display: block; flex: none; }
+.scene .s-house { margin: 0 6px; }
+
+@media (max-width: 640px) {
+    .scene { --spx: 2px; right: 10px; gap: 8px; }
+    .scene .s-tree2, .scene .s-bush { display: none; }
+}
+
+.quote blockquote, .quote-original { font-size: 0.875rem; }
+.quote figcaption { font-size: 0.78rem; margin-top: 0.25rem; }

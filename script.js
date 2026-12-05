@@ -92,7 +92,9 @@ void main() {
 
     // Anchor the field to the right edge and taper it off toward the left,
     // so it thins out into the baseline grid instead of ending on a hard line.
-    float side = smoothstep(0.14, 0.82, center.x / uRes.x);
+    // It starts a clear gap to the right of the text block, not under it.
+    float t0 = max(0.14, uText.z / uRes.x + 0.10);
+    float side = smoothstep(t0, max(t0 + 0.32, 0.92), center.x / uRes.x);
     n *= side;
 
     // Cursor: a soft lens of ink around the pointer, plus rings that spread
@@ -116,7 +118,7 @@ void main() {
     // readable. The change is eased across a margin of a few cells around the
     // text block, so ripples soften as they pass under it instead of cutting off.
     vec2 out_ = max(max(uText.xy - center, center - uText.zw), 0.0);
-    float overText = 1.0 - smoothstep(0.0, 5.0, length(out_) / uPitch);
+    float overText = 1.0 - smoothstep(0.0, 12.0, length(out_) / uPitch);
     float reach = mix(1.0, 0.35, overText);
 
     // Kept out of the quantizer below: the cursor only tints each square a
@@ -140,7 +142,10 @@ void main() {
     // on the dark theme.
     vec3 ink = mix(vec3(mix(0.0, 0.8, shade)), vec3(mix(1.0, 0.3, shade)), uDark);
 
-    float density = mask * (mix(0.06, 0.55, v) + 0.16 * touch);
+    // The grid itself clears out behind the text so the words sit on a clean
+    // page; only the faint cursor tint shows there.
+    float base = mix(0.06, 0.55, v) * (1.0 - 0.92 * overText);
+    float density = mask * (base + 0.16 * touch);
     gl_FragColor = vec4(mix(uBg, ink, density), 1.0);
 }
 `;
@@ -424,51 +429,70 @@ fitToScreen();
 
 (function initDog() {
     const COLORS = {
-        b: '#9a6234',   // brown
-        d: '#5e3a1c',   // dark brown: ears, tail, paws
-        l: '#dcae7a',   // tan: muzzle, belly
+        b: '#a66a3a',   // coat
+        d: '#6b4222',   // shadow: ear, far legs, tail
+        l: '#e2b98a',   // tan: muzzle, belly, paws
         k: '#1b1b1b',   // eye, nose
+        c: '#c8453a',   // collar
         p: '#ec8c9c',   // tongue
     };
-    // Facing right. Every sprite is 16 x 11 so the paws stay on the floor.
-    const STAND = [
-        '................',
-        '..........dd....',
-        '.........dbbd...',
-        '.d.......bkbbb..',
-        '.d.......bbblllk',
-        '..d.....bbbbb...',
-        '..bbbbbbbbbb....',
-        '..bbbbbbbbbb....',
-        '..blllllllbb....',
+    // Facing right. Every sprite is 22 x 16 so the paws stay on the floor.
+    const BODY = [
+        '..............bbbb....',
+        '.............bbbbbb...',
+        '.............bddbbbbb.',
+        '.d...........bddbkbbbk',
+        '.d...........bddbbbbl.',
+        '.dd..........bbdbbll..',
+        '..db........cccccc....',
+        '...bbbbbbbbbbbbbbb....',
+        '...bbbbbbbbbbbbbbb....',
+        '...bbbbbbbbbbbbbb.....',
+        '...dbbbbbbbbbbbbb.....',
+        '...ddblllllllbbbb.....',
     ];
-    const WALK_A = [...STAND, '..b.b....b.b....', '..d.d....d.d....'];
-    const WALK_B = [...STAND, '..b.b....b.b....', '.d...d..d...d...'];
+    const WALK_A = [...BODY,
+        '...bb.dd....dd.bb.....',
+        '...bb.dd....dd.bb.....',
+        '...bb.dd....dd.bb.....',
+        '...ll.dd....dd.ll.....'];
+    const WALK_B = [...BODY,
+        '...bb.dd....dd.bb.....',
+        '..bb...dd..dd...bb....',
+        '.bb.....dd.dd....bb...',
+        '.ll.....dd.dd....ll...'];
     const SIT = [
-        '..........dd....',
-        '.........dbbd...',
-        '.........bkbbb..',
-        '.........bbblllk',
-        '........bbbbb...',
-        '......bbbbbb....',
-        '.d...bbbbbbb....',
-        '.d..bbbbbllb....',
-        '..d.bbbbbllb....',
-        '...dbbbbbb.b....',
-        '....ddddd..d....',
+        '............bbbb......',
+        '...........bbbbbb.....',
+        '...........bddbbbbb...',
+        '...........bddbkbbbk..',
+        '...........bddbbbbl...',
+        '...........bbdbbll....',
+        '..........cccccc......',
+        '.........bbbbbbl......',
+        '........bbbbbbbl......',
+        '.......bbbbbbbll......',
+        '......bbbbbbbbll......',
+        '.....bbbbbbbbbbl......',
+        '.....bbbbbbbb.bb......',
+        '..d..dbbbbbbb.bb......',
+        '..dd.dbbbbbbb.bb......',
+        '...dddlll.lll.ll......',
     ];
+    // Tail flicked up for the wag.
     const SIT_WAG = SIT.map((row, y) =>
-        y === 6 || y === 7 ? '.' + row.slice(1) :
-        y === 8 ? '..' + row.slice(2) :
-        y === 9 ? '.dd' + row.slice(3) :
-        y === 10 ? 'd...' + row.slice(4) : row);
-    const tongue = (rows) => rows.map((row, y) => y === 4 ? row.slice(0, 13) + 'p' + row.slice(14) : row);
+        y === 11 ? '.d' + row.slice(2) :
+        y === 12 ? '.d' + row.slice(2) :
+        y === 13 ? '..d..' + row.slice(5) :
+        y === 14 ? '...d.' + row.slice(5) :
+        y === 15 ? '....dd' + row.slice(6) : row);
+    const tongue = (rows) => rows.map((row, y) => y === 6 ? row.slice(0, 16) + 'p' + row.slice(17) : row);
     const SPRITES = {
         walkA: WALK_A, walkB: WALK_B, sit: SIT,
         petA: tongue(SIT), petB: tongue(SIT_WAG),
     };
 
-    const PX = 4, W = 16, H = 11;
+    const PX = 3, W = 22, H = 16;
 
     function svg(rows) {
         let rects = '';
@@ -479,6 +503,106 @@ fitToScreen();
     }
     const frames = {};
     for (const k in SPRITES) frames[k] = svg(SPRITES[k]);
+
+    // ---- Scenery: a doghouse and a few trees along the bottom ----------
+    const SCENE_COLORS = {
+        r: '#c8453a', R: '#8f2f28',             // roof
+        w: '#d9a066', W: '#b9834d', k: '#2a1a10', // walls, planks, doorway
+        g: '#4f9a4a', G: '#356e36', h: '#7cc46f', // leaves
+        t: '#7a4e2a', T: '#5b3819',             // trunk
+    };
+    const HOUSE = [
+        '.........rr.........',
+        '........rrrr........',
+        '.......rrrrrr.......',
+        '......rrrrrrrr......',
+        '.....rrrrrrrrrr.....',
+        '....rrrrrrrrrrrr....',
+        '...rrrrrrrrrrrrrr...',
+        '..RRRRRRRRRRRRRRRR..',
+        '...wwwwwwwwwwwwww...',
+        '...wwwwwkkkkwwwww...',
+        '...wwwwkkkkkkwwww...',
+        '...WWWWkkkkkkWWWW...',
+        '...wwwwkkkkkkwwww...',
+        '...wwwwkkkkkkwwww...',
+        '...WWWWkkkkkkWWWW...',
+        '...wwwwkkkkkkwwww...',
+    ];
+    const TREE = [
+        '....hghggg....',
+        '...hghggggg...',
+        '.ghghgggggggg.',
+        '.hghggggggggg.',
+        'hghggggggggggG',
+        'ghggggggggggGG',
+        'hggggggggggGGG',
+        'ggggggggggGGGG',
+        'gggggggggGGGGG',
+        '.gggggggGGGGG.',
+        '.ggggggGGGGGG.',
+        '...ggGGGGGG...',
+        '....GGGGGG....',
+        '......tT......',
+        '......tT......',
+        '......tT......',
+        '......tT......',
+        '......tT......',
+        '......tT......',
+        '......tT......',
+    ];
+    const BUSH = [
+        '...ghgg...',
+        '.hghggggg.',
+        '.ghgggggg.',
+        'ghgggggggG',
+        'hgggggggGG',
+        'gggggggGGG',
+        '.gggggGGG.',
+        '.gggGGGGG.',
+        '...GGGG...',
+        '....tT....',
+        '....tT....',
+        '....tT....',
+        '....tT....',
+        '....tT....',
+    ];
+    const PINE = [
+        '.....gg.....',
+        '....gggG....',
+        '...ggggGG...',
+        '..gggggGGG..',
+        '.ggggggGGGG.',
+        '....gggG....',
+        '...ggggGG...',
+        '..gggggGGG..',
+        '.ggggggGGGG.',
+        'ggggggggGGGG',
+        '...ggggGG...',
+        '..gggggGGG..',
+        '.ggggggGGGG.',
+        'ggggggggGGGG',
+        'ggggggggGGGG',
+        'ggggggggGGGG',
+        '.....tT.....',
+        '.....tT.....',
+        '.....tT.....',
+        '.....tT.....',
+    ];
+    function sceneSvg(rows, cls) {
+        const w = rows[0].length, h = rows.length;
+        let rects = '';
+        rows.forEach((row, y) => [...row].forEach((ch, x) => {
+            if (SCENE_COLORS[ch]) rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${SCENE_COLORS[ch]}"/>`;
+        }));
+        return `<svg class="${cls}" viewBox="0 0 ${w} ${h}" style="width:calc(${w} * var(--spx));height:calc(${h} * var(--spx))" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
+    }
+    const scene = document.createElement('div');
+    scene.className = 'scene';
+    scene.setAttribute('aria-hidden', 'true');
+    scene.innerHTML = sceneSvg(TREE, 's-tree2') + sceneSvg(BUSH, 's-bush') + sceneSvg(TREE, 's-tree')
+        + sceneSvg(HOUSE, 's-house') + sceneSvg(PINE, 's-pine');
+    document.body.appendChild(scene);
 
     const dog = document.createElement('button');
     dog.type = 'button';
@@ -518,7 +642,7 @@ fitToScreen();
         const h = document.createElement('span');
         h.className = 'dog-heart';
         h.textContent = '♥';
-        h.style.left = (20 + Math.random() * 24) + 'px';
+        h.style.left = (24 + Math.random() * 28) + 'px';
         h.style.animationDuration = (0.9 + Math.random() * 0.5) + 's';
         dog.appendChild(h);
         h.addEventListener('animationend', () => h.remove());
