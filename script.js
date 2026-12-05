@@ -90,12 +90,7 @@ void main() {
     float n = fbm(p * 1.35 + q * 1.9 + uDrift * 0.5);
     n = smoothstep(0.30, 0.74, n);
 
-    // Anchor the field to the right edge and taper it off toward the left,
-    // so it thins out into the baseline grid instead of ending on a hard line.
-    // It starts a clear gap to the right of the text block, not under it.
-    float t0 = max(0.14, uText.z / uRes.x + 0.10);
-    float side = smoothstep(t0, max(t0 + 0.32, 0.92), center.x / uRes.x);
-    n *= side;
+    // The field covers the whole screen.
 
     // Cursor: a soft lens of ink around the pointer, plus rings that spread
     // out from wherever it has been. Distances are measured in cells so the
@@ -118,7 +113,7 @@ void main() {
     // readable. The change is eased across a margin of a few cells around the
     // text block, so ripples soften as they pass under it instead of cutting off.
     vec2 out_ = max(max(uText.xy - center, center - uText.zw), 0.0);
-    float overText = 1.0 - smoothstep(0.0, 12.0, length(out_) / uPitch);
+    float overText = 1.0 - smoothstep(0.0, 6.0, length(out_) / uPitch);
     float reach = mix(1.0, 0.35, overText);
 
     // Kept out of the quantizer below: the cursor only tints each square a
@@ -142,9 +137,9 @@ void main() {
     // on the dark theme.
     vec3 ink = mix(vec3(mix(0.0, 0.8, shade)), vec3(mix(1.0, 0.3, shade)), uDark);
 
-    // The grid itself clears out behind the text so the words sit on a clean
-    // page; only the faint cursor tint shows there.
-    float base = mix(0.06, 0.55, v) * (1.0 - 0.92 * overText);
+    // Behind the text the pattern is turned well down so the words stay easy
+    // to read, easing back to full strength a few cells past the text.
+    float base = mix(0.06, 0.55, v) * (1.0 - 0.78 * overText);
     float density = mask * (base + 0.16 * touch);
     gl_FragColor = vec4(mix(uBg, ink, density), 1.0);
 }
@@ -419,12 +414,14 @@ window.addEventListener('load', fitToScreen);
 fitToScreen();
 
 // ============================================
-// 8-bit dog
+// 8-bit dog and its yard
 //
-// A little brown pixel dog that wanders along the bottom of the page and
-// sits a lot. Click (or tap) it to pet it: it sits, wags, sticks its tongue
-// out and floats a few hearts. Its position is kept in sessionStorage so it
-// carries on from the same spot when you change pages.
+// Evergreens are scattered along the bottom of the page, some in front of
+// the dog and some behind, so it walks through them. Its house sits in the
+// right corner with a water bowl and a food bowl beside it. The dog wanders,
+// sits, drinks, eats, and now and then naps inside the house for a few
+// seconds. Click (or tap) it to pet it. Its state is kept in sessionStorage
+// so it carries on from the same spot when you change pages.
 // ============================================
 
 (function initDog() {
@@ -492,6 +489,29 @@ fitToScreen();
         petA: tongue(SIT), petB: tongue(SIT_WAG),
     };
 
+    // Head down at a bowl.
+    const DOWN = [
+        '......................',
+        '......................',
+        '......................',
+        '.d....................',
+        '.d....................',
+        '.dd...................',
+        '..db..................',
+        '...bbbbbbbbbbbbb......',
+        '...bbbbbbbbbbbbbbb....',
+        '...bbbbbbbbbbbbbcbb...',
+        '...dbbbbbbbbbbbbcddb..',
+        '...ddblllllllbbbbddbb.',
+        '...bb.dd....dd.bbbkbb.',
+        '...bb.dd....dd.bb.bbll',
+        '...bb.dd....dd.bb..llk',
+        '...ll.dd....dd.ll.....',
+    ];
+    const DOWN_LAP = DOWN.map((row, y) => y === 15 ? row.slice(0, 20) + 'p.' : row);
+    SPRITES.eatA = DOWN;
+    SPRITES.eatB = DOWN_LAP;
+
     const PX = 3, W = 22, H = 16;
 
     function svg(rows) {
@@ -504,12 +524,14 @@ fitToScreen();
     const frames = {};
     for (const k in SPRITES) frames[k] = svg(SPRITES[k]);
 
-    // ---- Scenery: a doghouse and a few trees along the bottom ----------
+    // ---- Yard -------------------------------------------------------------
     const SCENE_COLORS = {
-        r: '#c8453a', R: '#8f2f28',             // roof
+        r: '#c8453a', R: '#8f2f28',               // roof, food bowl
         w: '#d9a066', W: '#b9834d', k: '#2a1a10', // walls, planks, doorway
-        g: '#4f9a4a', G: '#356e36', h: '#7cc46f', // leaves
-        t: '#7a4e2a', T: '#5b3819',             // trunk
+        g: '#3f8a4a', G: '#2b6238',               // needles
+        t: '#7a4e2a', T: '#5b3819',               // trunk
+        a: '#5aa9e6', m: '#9aa3ad',               // water, metal bowl
+        f: '#8a5a2b',                             // kibble
     };
     const HOUSE = [
         '.........rr.........',
@@ -528,44 +550,6 @@ fitToScreen();
         '...wwwwkkkkkkwwww...',
         '...WWWWkkkkkkWWWW...',
         '...wwwwkkkkkkwwww...',
-    ];
-    const TREE = [
-        '....hghggg....',
-        '...hghggggg...',
-        '.ghghgggggggg.',
-        '.hghggggggggg.',
-        'hghggggggggggG',
-        'ghggggggggggGG',
-        'hggggggggggGGG',
-        'ggggggggggGGGG',
-        'gggggggggGGGGG',
-        '.gggggggGGGGG.',
-        '.ggggggGGGGGG.',
-        '...ggGGGGGG...',
-        '....GGGGGG....',
-        '......tT......',
-        '......tT......',
-        '......tT......',
-        '......tT......',
-        '......tT......',
-        '......tT......',
-        '......tT......',
-    ];
-    const BUSH = [
-        '...ghgg...',
-        '.hghggggg.',
-        '.ghgggggg.',
-        'ghgggggggG',
-        'hgggggggGG',
-        'gggggggGGG',
-        '.gggggGGG.',
-        '.gggGGGGG.',
-        '...GGGG...',
-        '....tT....',
-        '....tT....',
-        '....tT....',
-        '....tT....',
-        '....tT....',
     ];
     const PINE = [
         '.....gg.....',
@@ -589,20 +573,42 @@ fitToScreen();
         '.....tT.....',
         '.....tT.....',
     ];
-    function sceneSvg(rows, cls) {
+    const WATER = ['........', '.aaaaaa.', 'mmmmmmmm', '.mmmmmm.'];
+    const FOOD  = ['..ffff..', '.ffffff.', 'rrrrrrrr', '.rrrrrr.'];
+
+    function sceneSvg(rows, k) {
         const w = rows[0].length, h = rows.length;
         let rects = '';
         rows.forEach((row, y) => [...row].forEach((ch, x) => {
             if (SCENE_COLORS[ch]) rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${SCENE_COLORS[ch]}"/>`;
         }));
-        return `<svg class="${cls}" viewBox="0 0 ${w} ${h}" style="width:calc(${w} * var(--spx));height:calc(${h} * var(--spx))" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
+        return `<svg viewBox="0 0 ${w} ${h}" style="width:calc(${w * k} * var(--spx));height:calc(${h * k} * var(--spx))" shape-rendering="crispEdges">${rects}</svg>`;
     }
-    const scene = document.createElement('div');
-    scene.className = 'scene';
-    scene.setAttribute('aria-hidden', 'true');
-    scene.innerHTML = sceneSvg(TREE, 's-tree2') + sceneSvg(BUSH, 's-bush') + sceneSvg(TREE, 's-tree')
-        + sceneSvg(HOUSE, 's-house') + sceneSvg(PINE, 's-pine');
-    document.body.appendChild(scene);
+
+    // [left %, size, in front of the dog?, hidden on phones?]
+    const TREES = [
+        [3, 1, 0, 0], [10, 0.67, 1, 1], [18, 1, 0, 0], [26, 0.67, 0, 1],
+        [35, 1, 1, 0], [44, 0.67, 0, 1], [53, 1.33, 0, 0], [61, 1, 1, 1],
+        [69, 0.67, 0, 1], [76, 1.33, 0, 1], [83, 1, 1, 1],
+    ];
+    const back = document.createElement('div');
+    const front = document.createElement('div');
+    back.className = 'scene scene-back';
+    front.className = 'scene scene-front';
+    back.setAttribute('aria-hidden', 'true');
+    front.setAttribute('aria-hidden', 'true');
+    const el = (cls, html, parent) => {
+        const d = document.createElement('div');
+        d.className = cls; d.innerHTML = html; parent.appendChild(d); return d;
+    };
+    for (const [left, k, inFront, mHide] of TREES) {
+        const t = el('s-tree' + (mHide ? ' m-hide' : ''), sceneSvg(PINE, k), inFront ? front : back);
+        t.style.left = left + '%';
+    }
+    const house = el('s-house', sceneSvg(HOUSE, 1) + '<span class="zs"><i>z</i><i>z</i><i>z</i></span>', back);
+    const water = el('s-water', sceneSvg(WATER, 1), back);
+    const food = el('s-food', sceneSvg(FOOD, 1), back);
+    document.body.appendChild(back);
 
     const dog = document.createElement('button');
     dog.type = 'button';
@@ -612,32 +618,50 @@ fitToScreen();
     body.className = 'dog-body';
     dog.appendChild(body);
     document.body.appendChild(dog);
+    document.body.appendChild(front);
 
-    // ---- State, restored across pages ----------------------------------
+    // ---- State, restored across pages ------------------------------------
     const KEY = 'dog';
     const maxX = () => Math.max(0, window.innerWidth - W * PX);
     let st = null;
     try { st = JSON.parse(sessionStorage.getItem(KEY)); } catch (e) {}
-    let x = st && typeof st.x === 'number' ? Math.min(st.x, maxX()) : Math.random() * maxX();
-    let dir = st && (st.dir === 1 || st.dir === -1) ? st.dir : (Math.random() < 0.5 ? 1 : -1);
-    let state = st && st.state === 'sit' ? 'sit' : 'walk';
+    let x = st && typeof st.x === 'number' ? Math.min(st.x, maxX()) : Math.random() * maxX() * 0.6;
+    let dir = st && (st.dir === 1 || st.dir === -1) ? st.dir : 1;
+    let state = st && ['walk', 'sit', 'sleep'].includes(st.state) ? st.state : 'walk';
     let stateLeft = st && st.stateLeft > 0 ? st.stateLeft : 3 + Math.random() * 3;
+    let goal = null;                     // { kind: 'drink' | 'eat' | 'sleep' }
 
     function save() {
-        try { sessionStorage.setItem(KEY, JSON.stringify({ x, dir, state: state === 'pet' ? 'sit' : state, stateLeft })); } catch (e) {}
+        const keep = ['walk', 'sit', 'sleep'].includes(state) ? state : 'sit';
+        try { sessionStorage.setItem(KEY, JSON.stringify({ x, dir, state: keep, stateLeft })); } catch (e) {}
     }
     window.addEventListener('pagehide', save);
     setInterval(save, 500);
 
-    let frame = state === 'walk' ? 'walkA' : 'sit';
-    let shown = null;
+    function setAsleep(on) {
+        dog.classList.toggle('away', on);
+        house.classList.toggle('sleeping', on);
+    }
+    if (state === 'sleep') setAsleep(true);
+
+    let frame = 'sit', shown = null;
     function draw() {
         if (shown !== frame) { body.innerHTML = frames[frame]; shown = frame; }
         dog.style.transform = `translateX(${x}px)`;
         body.style.transform = `scaleX(${dir})`;
     }
 
-    // ---- Petting --------------------------------------------------------
+    // Where the dog has to stand for each errand.
+    function goalX(kind) {
+        if (kind === 'sleep') {
+            const r = house.getBoundingClientRect();
+            return r.left + r.width / 2 - (W * PX) / 2;
+        }
+        const r = (kind === 'drink' ? water : food).getBoundingClientRect();
+        return r.left + r.width / 2 - W * PX + 2 * PX;   // nose over the bowl
+    }
+
+    // ---- Petting ------------------------------------------------------------
     function heart() {
         const h = document.createElement('span');
         h.className = 'dog-heart';
@@ -648,33 +672,53 @@ fitToScreen();
         h.addEventListener('animationend', () => h.remove());
     }
 
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let heartClock = 0;
     dog.addEventListener('click', () => {
-        state = 'pet';
+        if (state === 'sleep') return;
+        state = 'pet'; goal = null;
         stateLeft = 2.6;
         heartClock = 0;
         heart();
         if (still) { frame = 'petA'; draw(); setTimeout(() => { state = 'sit'; frame = 'sit'; draw(); }, 1500); }
     });
 
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (still) { state = 'sit'; frame = 'sit'; draw(); return; }
+    if (still) { setAsleep(false); state = 'sit'; frame = 'sit'; draw(); return; }
 
-    // ---- Loop -----------------------------------------------------------
+    // ---- Loop -----------------------------------------------------------------
     const SPEED = 34;                    // px per second
+
+    function pickNext() {
+        const r = Math.random();
+        goal = null;
+        if (r < 0.38) { state = 'walk'; stateLeft = 3 + Math.random() * 4; if (Math.random() < 0.4) dir = -dir; }
+        else if (r < 0.58) { state = 'sit'; stateLeft = 3 + Math.random() * 4; }
+        else { state = 'goto'; goal = { kind: r < 0.72 ? 'drink' : r < 0.86 ? 'eat' : 'sleep' }; stateLeft = 60; }
+    }
+
     let prev = null, clock = 0;
     function tick(now) {
         const dt = prev === null ? 0 : Math.min((now - prev) / 1000, 0.1);
         prev = now;
         clock += dt;
-
         stateLeft -= dt;
-        if (stateLeft <= 0) {
-            if (state === 'walk') { state = 'sit'; stateLeft = 4 + Math.random() * 5; }
-            else {
-                state = 'walk'; stateLeft = 3 + Math.random() * 4;
-                if (Math.random() < 0.4) dir = -dir;
+
+        if (state === 'goto') {
+            const tx = Math.max(0, Math.min(maxX(), goalX(goal.kind)));
+            const dx = tx - x;
+            if (Math.abs(dx) < 2) {
+                x = tx;
+                if (goal.kind === 'sleep') { state = 'sleep'; stateLeft = 5 + Math.random() * 3; setAsleep(true); }
+                else { state = goal.kind; stateLeft = 3 + Math.random() * 1.5; dir = 1; }
+            } else {
+                dir = dx > 0 ? 1 : -1;
+                x += dir * Math.min(SPEED * dt, Math.abs(dx));
+                frame = Math.floor(clock / 0.16) % 2 ? 'walkB' : 'walkA';
             }
+        } else if (stateLeft <= 0) {
+            if (state === 'sleep') { setAsleep(false); dir = -1; state = 'sit'; stateLeft = 1.5; }
+            else if (state === 'pet' || state === 'eat' || state === 'drink') { state = 'sit'; stateLeft = 1.5 + Math.random() * 2; }
+            else pickNext();
         }
 
         if (state === 'walk') {
@@ -686,7 +730,9 @@ fitToScreen();
             frame = Math.floor(clock / 0.12) % 2 ? 'petB' : 'petA';
             heartClock += dt;
             if (heartClock > 0.35) { heartClock = 0; heart(); }
-        } else {
+        } else if (state === 'eat' || state === 'drink') {
+            frame = Math.floor(clock / 0.22) % 2 ? 'eatB' : 'eatA';
+        } else if (state === 'sit' || state === 'sleep') {
             frame = 'sit';
         }
         draw();

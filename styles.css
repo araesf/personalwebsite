@@ -475,26 +475,62 @@ body {
 .quote { padding: 0.75rem 0; }
 .music { margin-top: 1.9rem; }
 
-/* ---- Scenery along the bottom: doghouse and trees ------------------- */
+/* ---- Yard: evergreens, doghouse, bowls ------------------------------ */
 .scene {
     --spx: 3px;
     position: fixed;
-    right: 24px;
+    left: 0;
+    right: 0;
     bottom: 4px;
-    z-index: 1;
-    display: flex;
-    align-items: flex-end;
-    gap: 14px;
+    height: 0;
     pointer-events: none;
     line-height: 0;
 }
 
-.scene svg { display: block; flex: none; }
-.scene .s-house { margin: 0 6px; }
+.scene-back { z-index: 1; }
+.dog { z-index: 2; }
+.scene-front { z-index: 3; }
+
+.scene > div { position: absolute; bottom: 0; }
+.scene svg { display: block; }
+
+.s-house { right: 10px; }
+.s-food  { right: calc(10px + 22 * var(--spx)); }
+.s-water { right: calc(10px + 32 * var(--spx)); }
+
+/* Dog is inside the house: hide it and float some z's out of the door. */
+.dog.away { visibility: hidden; pointer-events: none; }
+
+.zs {
+    position: absolute;
+    left: 60%;
+    bottom: 70%;
+    display: none;
+    font: 700 11px/1 Arial, Helvetica, sans-serif;
+    color: var(--muted);
+}
+
+.s-house.sleeping .zs { display: block; }
+
+.zs i {
+    position: absolute;
+    font-style: normal;
+    opacity: 0;
+    animation: zzz 2.4s ease-out infinite;
+}
+
+.zs i:nth-child(2) { animation-delay: 0.8s; }
+.zs i:nth-child(3) { animation-delay: 1.6s; }
+
+@keyframes zzz {
+    from { transform: translate(0, 0) scale(0.7); opacity: 0; }
+    25%  { opacity: 1; }
+    to   { transform: translate(12px, -26px) scale(1.3); opacity: 0; }
+}
 
 @media (max-width: 640px) {
-    .scene { --spx: 2px; right: 10px; gap: 8px; }
-    .scene .s-tree2, .scene .s-bush { display: none; }
+    .scene { --spx: 2px; }
+    .scene .m-hide { display: none; }
 }
 
 .quote blockquote, .quote-original { font-size: 0.875rem; }
