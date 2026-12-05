@@ -733,3 +733,19 @@ body { font-family: Arial, Helvetica, sans-serif; font-size: 1.08rem; }
 .card-title { font-size: 0.8rem; margin-top: 0.35rem; }
 .card-artist { font-size: 0.74rem; }
 .car-btn { top: calc(2.7rem - 0.8rem); width: 1.6rem; height: 1.6rem; font-size: 1.05rem; }
+
+/* ---- Campfire: bigger, close to the cabin, with a chair ------------------ */
+.scene { --fire: 404px; --yl: 478px; }
+.s-fire { left: var(--fire); }
+.s-chair { left: calc(var(--fire) - 14 * var(--spx)); }
+.smoke i { width: 5px; height: 5px; }
+
+@media (max-width: 640px) {
+    .scene { --fire: 190px; --yl: 236px; }
+}
+
+/* ---- Things in the yard you can click or pick up -------------------------- */
+.s-fire, .s-chair, .s-pond, .s-water, .s-food, .s-house, .s-cabin { pointer-events: auto; cursor: pointer; }
+.s-man { pointer-events: auto; cursor: grab; touch-action: none; }
+.s-man.held { cursor: grabbing; z-index: 5; }
+.s-fire svg, .s-pond svg, .s-water svg, .s-food svg, .s-house svg, .s-cabin svg, .s-chair svg, .s-man svg { pointer-events: none; }

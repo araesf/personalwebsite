@@ -30,6 +30,7 @@ uniform vec2  uRes;
 uniform vec2  uDrift;
 uniform vec4  uCloud;      // cloud: centre x, centre y, height (canvas px, y-up), w = 1 if shown
 uniform vec3  uBolt;       // lightning: x (canvas px), strength 0..1, shape seed
+uniform float uSky;        // 0 = storm (dark theme), 1 = sunny (light theme), eased between
 uniform float uCloudGap;   // distance between cloud centres, canvas px
 uniform float uTime;       // seconds, wrapped hourly to stay precise
 uniform float uPitch;
@@ -194,12 +195,13 @@ void main() {
 
     // Rain is blue.
     vec3 rainInk = mix(vec3(0.20, 0.47, 0.90), vec3(0.38, 0.66, 1.0), uDark);
-    color = mix(color, rainInk, mask * calm * mix(0.0, 0.95, v) * step(0.001, v));
+    float storm = 1.0 - uSky;
+    color = mix(color, rainInk, mask * calm * mix(0.0, 0.95, v) * step(0.001, v) * storm);
 
     // Cloud: soft whites on dark, soft grays on light, in a few flat steps.
     // Lightning: now and then a jagged bolt drops from one of the clouds and
     // the whole sky flickers with it.
-    if (uCloud.w > 0.5 && uBolt.y > 0.01) {
+    if (uCloud.w > 0.5 && uBolt.y > 0.01 && storm > 0.5) {
         float baseB = floor((uCloud.y - 0.4 * uCloud.z) / uPitch) * uPitch;
         float rowB = floor((baseB - gl_FragCoord.y) / uPitch);
         color = mix(color, vec3(1.0), 0.06 * uBolt.y * mask);
@@ -216,7 +218,21 @@ void main() {
     // Thundercloud: white on top, a heavy storm-blue belly underneath.
     vec3 belly = mix(vec3(0.30, 0.38, 0.58), vec3(0.36, 0.44, 0.66), uDark);
     cloudInk = mix(cloudInk, belly, step(cloudLow, 1.0));   // the bottom row and whatever hangs below it
-    color = mix(color, cloudInk, mask * calm * cv);
+    color = mix(color, cloudInk, mask * calm * cv * storm);
+
+    // Light theme: the storm clears and a sun comes out where the clouds
+    // were, a yellow disc with eight rays that slowly turn and pulse.
+    if (uCloud.w > 0.5 && uSky > 0.01) {
+        vec2 sv = (center - (uCloud.xy + vec2(0.0, 3.0 * uPitch))) / uPitch;   // in cells
+        float sd = length(sv);
+        float disc = step(sd, 4.4 * uSky);
+        float ang = atan(sv.y, sv.x) + uTime * 0.12;
+        float reachR = 8.2 + 0.9 * sin(uTime * 1.3);
+        float ray = step(5.8, sd) * step(sd, reachR * uSky) * step(abs(sin(ang * 4.0)), 0.30);
+        vec3 sunInk = mix(vec3(1.0, 0.80, 0.18), vec3(1.0, 0.62, 0.12), smoothstep(2.5, 4.4, sd));
+        color = mix(color, sunInk, mask * calm * disc);
+        color = mix(color, vec3(1.0, 0.72, 0.15), mask * calm * ray * uSky);
+    }
 
     gl_FragColor = vec4(color, 1.0);
 }
@@ -268,6 +284,8 @@ function initBackdrop() {
     const uCloud = gl.getUniformLocation(program, 'uCloud');
     const uCloudGap = gl.getUniformLocation(program, 'uCloudGap');
     const uBolt = gl.getUniformLocation(program, 'uBolt');
+    const uSky = gl.getUniformLocation(program, 'uSky');
+    let sky = null, skyTarget = 0;
     const cloudRow = { x: 0, gap: 0, on: false };   // CSS px, for aiming lightning
     const uPitch = gl.getUniformLocation(program, 'uPitch');
 
@@ -329,6 +347,8 @@ function initBackdrop() {
         const dark = document.documentElement.dataset.themeResolved === 'dark';
         gl.uniform3fv(uBg, dark ? PALETTE.bgDark : PALETTE.bg);
         gl.uniform1f(uDark, dark ? 1 : 0);
+        skyTarget = dark ? 0 : 1;
+        if (sky === null) sky = skyTarget;       // no animation on first paint
     }
     applyTheme();
     document.addEventListener('themechange', applyTheme);
@@ -397,7 +417,11 @@ function initBackdrop() {
 
         // Lightning every 9-24 s: a hard flash, a dip, then a second flash
         // that fades out.
-        if (cloudRow.on) {
+        // The weather follows the theme: it eases between storm and sun.
+        sky += (skyTarget - sky) * (1 - Math.exp(-dt * 2.5));
+        gl.uniform1f(uSky, sky);
+
+        if (cloudRow.on && skyTarget === 0) {
             if (nextBolt === null) nextBolt = seconds + 4 + Math.random() * 8;
             if (seconds >= nextBolt) {
                 bolt = { t: 0, x: cloudRow.x + (Math.floor(Math.random() * 10) + 0.5) * cloudRow.gap, seed: Math.random() * 40 };
@@ -803,6 +827,19 @@ fitToScreen();
     const MAN_POUR = put(MAN_A, [[8, 8, 's'], [9, 9, 's'], [9, 10, 'm'], [10, 10, 'm'], [11, 10, 'm'], [9, 11, 'm'], [10, 11, 'a'], [11, 11, 'm'], [10, 12, 'a']]);
     // Arm out with a lit match: lighting the fire.
     const MAN_LIGHT = put(MAN_A, [[8, 8, 's'], [9, 9, 's'], [10, 10, 'd'], [11, 11, 'y']]);
+    // Sitting in the camp chair with a marshmallow on a stick: held over the
+    // fire, then brought up for a bite.
+    const MAN_SEAT = [
+        '................',
+        '................',
+        ...MAN_TOP.slice(0, 9),
+        '..nnnnnn........',
+        '......nn........',
+        '......kk........',
+    ];
+    const MAN_ROAST = put(MAN_SEAT, [[8, 9, 's'], [9, 9, 'd'], [10, 8, 'd'], [11, 8, 'd'], [12, 7, 'd'], [13, 7, 'd'], [14, 6, 'l'], [14, 7, 'l'], [15, 6, 'l'], [15, 7, 'l']]);
+    const MAN_BITE = put(MAN_SEAT, [[8, 8, 's'], [8, 7, 'd'], [8, 6, 'd'], [7, 5, 'l'], [8, 5, 'l']]);
+    const CHAIR = ['T.....', 'T.....', 'T.....', 'T.....', 'T.....', 'Ttttt.', 'T...T.', 'T...T.'];
     const FIRE_OFF = ['..........', '..........', '..........', '..........', '..........', '..........', '.tTtTtTt..', 'tTt...tTt.'];
     const WATER_E = ['........', '.kkkkkk.', 'mmmmmmmm', '.mmmmmm.'];
     const FOOD_E  = ['........', '.kkkkkk.', 'rrrrrrrr', '.rrrrrr.'];
@@ -854,11 +891,9 @@ fitToScreen();
     // dog, and phones keep one in three so the yard isn't crowded.
     const SIZES = [1, 0.67, 1.33, 0.67, 1, 1.33];
     const N_TREES = 16;
-    const FIRE_AT = 0.56;                // where the campfire's clearing is
     for (let i = 0; i < N_TREES; i++) {
         const jitter = ((i * 7919) % 13) / 13 - 0.5;                 // steady pseudo-random
         const t = (i + 0.5 + jitter * 0.7) / N_TREES;
-        if (Math.abs(t - FIRE_AT) < 0.035) continue;
         // The tallest pines only grow toward the right, clear of the footer.
         const k = Math.min(SIZES[i % SIZES.length], t < 0.45 ? 1 : 1.33);
         const tree = el('s-tree s-spread' + (i % 3 === 0 ? '' : ' m-hide'), pineSvg(k, i * 5 + 1), i % 3 === 1 ? front : back);
@@ -868,11 +903,14 @@ fitToScreen();
     const smoke = '<span class="smoke"><i></i><i></i><i></i></span>';
     const cabin = el('s-cabin', sceneSvg(CABIN, 1) + smoke, back);
     const pond = el('s-pond', sceneSvg(POND, 1), back);
-    const fire = el('s-fire s-spread lit', '<span class="logs">' + sceneSvg(FIRE_OFF, 1) + '</span><span class="flame f-a">' + sceneSvg(FIRE_A, 1) + '</span><span class="flame f-b">' + sceneSvg(FIRE_B, 1) + '</span>' + smoke, back);
-    fire.style.setProperty('--t', FIRE_AT);
+    // A good-sized campfire just past the pond, with a chair pulled up to it.
+    const FIRE_K = 5 / 3;
+    const chair = el('s-chair', sceneSvg(CHAIR, 1), back);
+    const fire = el('s-fire lit', '<span class="logs">' + sceneSvg(FIRE_OFF, FIRE_K) + '</span><span class="flame f-a">' + sceneSvg(FIRE_A, FIRE_K) + '</span><span class="flame f-b">' + sceneSvg(FIRE_B, FIRE_K) + '</span>' + smoke, back);
     const man = el('s-man', '', back);
     const manFrames = { a: sceneSvg(MAN_A, 1), b: sceneSvg(MAN_B, 1), fish: sceneSvg(MAN_FISH, 1),
-        catch: sceneSvg(MAN_CATCH, 1), pour: sceneSvg(MAN_POUR, 1), light: sceneSvg(MAN_LIGHT, 1) };
+        catch: sceneSvg(MAN_CATCH, 1), pour: sceneSvg(MAN_POUR, 1), light: sceneSvg(MAN_LIGHT, 1),
+        roast: sceneSvg(MAN_ROAST, 1), bite: sceneSvg(MAN_BITE, 1) };
     const house = el('s-house', sceneSvg(HOUSE, 1) + '<span class="zs"><i>z</i><i>z</i><i>z</i></span>', back);
     const bowl = (full, empty) => '<span class="b-full">' + sceneSvg(full, 1) + '</span><span class="b-empty">' + sceneSvg(empty, 1) + '</span>';
     const water = el('s-water', bowl(WATER, WATER_E), back);
@@ -929,7 +967,12 @@ fitToScreen();
             const r = house.getBoundingClientRect();
             return r.left + r.width / 2 - (W * PX) / 2;
         }
-        if (kind === 'visit') return mx - W * PX + 2 * PX;      // just left of the person
+        if (kind === 'visit') {
+            // By the fire the dog sits behind the chair; at the pond, beside the person.
+            const atFire = mState === 'chill' || mState === 'light' || (mState === 'go' && (mTask === 'fire' || mTask === 'sit'));
+            const anchor = atFire ? chair.getBoundingClientRect().left : mx;
+            return anchor - W * PX - PX;
+        }
         const r = (kind === 'drink' ? water : food).getBoundingClientRect();
         return r.left + r.width / 2 - 2 * PX;                   // nose over the bowl
     }
@@ -1006,6 +1049,7 @@ fitToScreen();
     let jogging = false;
     let mState = 'inside', mTask = null, mLeft = 1 + Math.random() * 2, mx = 0, mShown = null;
     let fireLeft = 0;
+    let mLift = 0, mVy = 0;              // picked up / falling
     fire.classList.remove('lit');        // starts cold; someone has to light it
 
     function manSpots() {
@@ -1016,18 +1060,19 @@ fitToScreen();
             door: c.left + c.width / 2 - 4 * unit,
             fish: p.width ? p.left - 10 * unit : null,   // no pond on small screens
             fill: w.left - 10 * unit,
-            fire: f.left - 11 * unit,
+            fire: f.left - 13 * unit,                    // seated in the chair, stick over the fire
         };
     }
     function manDraw(frameKey, visible, flip) {
         if (mShown !== frameKey) { man.innerHTML = manFrames[frameKey]; mShown = frameKey; }
         man.style.visibility = visible ? 'visible' : 'hidden';
-        man.style.transform = `translateX(${mx}px)`;
+        man.style.transform = `translate(${mx}px, ${-mLift}px)`;
         man.firstChild.style.transform = flip ? 'scaleX(-1)' : '';
     }
     function chooseTask(spots) {
         if ((isEmpty(water) || isEmpty(food)) && Math.random() < 0.85) return 'fill';
         if (!fire.classList.contains('lit') && Math.random() < 0.75) return 'fire';
+        if (fire.classList.contains('lit') && Math.random() < 0.4) return 'sit';     // back for another s'more
         if (spots.fish !== null && Math.random() < 0.8) return 'fish';
         return null;                                      // nothing to do: stay in
     }
@@ -1071,7 +1116,18 @@ fitToScreen();
         }
 
         const stride = Math.floor(clock / 0.2) % 2 ? 'b' : 'a';
-        if (mState === 'inside') {
+        if (mState === 'held') {
+            manDraw(Math.floor(clock / 0.1) % 2 ? 'b' : 'a', true, false);     // legs kicking
+        } else if (mState === 'drop') {
+            mVy += 1800 * dt;
+            mLift -= mVy * dt;
+            manDraw('a', true, false);
+            if (mLift <= 0) {
+                mLift = 0; man.classList.remove('held');
+                mTask = chooseTask(spots);
+                mState = mTask ? 'go' : 'home';
+            }
+        } else if (mState === 'inside') {
             mx = spots.door;
             manDraw('a', false, false);
             if (mLeft <= 0) {
@@ -1079,13 +1135,14 @@ fitToScreen();
                 if (mTask) mState = 'go'; else mLeft = 1.5 + Math.random() * 2;
             }
         } else if (mState === 'go' || mState === 'home') {
-            const tx = mState === 'home' ? spots.door : spots[mTask];
+            const tx = mState === 'home' ? spots.door : spots[mTask === 'sit' ? 'fire' : mTask];
             const dx = tx - mx;
             if (Math.abs(dx) < 1.5) {
                 mx = tx;
                 if (mState === 'home') { mState = 'inside'; mLeft = 2 + Math.random() * 3; }
                 else if (mTask === 'fish') { mState = 'fish'; mLeft = 6 + Math.random() * 5; }
                 else if (mTask === 'fill') { mState = 'pour'; mLeft = 2.4; }
+                else if (mTask === 'sit') { mState = 'chill'; mLeft = 9 + Math.random() * 6; }
                 else { mState = 'light'; mLeft = 2; }
             } else {
                 // Long hauls (the campfire is a good way off) are jogged.
@@ -1114,18 +1171,65 @@ fitToScreen();
             if (mLeft <= 0) {
                 fire.classList.add('lit');
                 fireLeft = 25 + Math.random() * 15;
-                mState = 'chill'; mLeft = 7 + Math.random() * 5;
+                mState = 'chill'; mLeft = 10 + Math.random() * 6;
             }
         } else if (mState === 'chill') {
-            manDraw('a', true, false);
+            // Roast for a few seconds, take a bite, repeat.
+            manDraw(clock % 4.5 < 3.2 ? 'roast' : 'bite', true, false);
             if (mLeft <= 0) manNext(spots);
         }
     }
 
+    // ---- Picking the person up ----------------------------------------------------
+    let mGrab = null;
+    man.addEventListener('pointerdown', (e) => {
+        if (mState === 'inside' || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        const r = man.getBoundingClientRect();
+        mGrab = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: e.clientX - r.left, oy: r.bottom - e.clientY, moved: false };
+        try { man.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    man.addEventListener('pointermove', (e) => {
+        if (!mGrab || e.pointerId !== mGrab.id) return;
+        if (!mGrab.moved && Math.hypot(e.clientX - mGrab.sx, e.clientY - mGrab.sy) < 5) return;
+        if (!mGrab.moved) { mGrab.moved = true; mState = 'held'; mTask = null; jogging = false; man.classList.add('held'); }
+        const ground = window.innerHeight - 10;
+        mx = Math.max(0, Math.min(window.innerWidth - 24, e.clientX - mGrab.ox));
+        mLift = Math.max(0, ground - e.clientY - mGrab.oy);
+    });
+    const mRelease = (e) => {
+        if (!mGrab || e.pointerId !== mGrab.id) return;
+        if (mGrab.moved) { mState = 'drop'; mVy = 0; }
+        mGrab = null;
+    };
+    man.addEventListener('pointerup', mRelease);
+    man.addEventListener('pointercancel', mRelease);
+
+    // ---- Click things to make them happen -----------------------------------------
+    // Campfire: the person comes over (lighting it first if it's out) and the
+    // dog joins. Pond: go fishing. Bowls: refill if empty, otherwise the dog
+    // comes to eat or drink. Doghouse: nap time. Cabin: the person heads home.
+    const manFree = () => mState !== 'held' && mState !== 'drop';
+    const dogFree = () => !['drag', 'fall', 'sleep'].includes(state);
+    const sendMan = (task) => { if (manFree()) { mTask = task; mState = task ? 'go' : 'home'; } };
+    const sendDog = (kind) => { if (dogFree()) { state = 'goto'; goal = { kind }; stateLeft = 60; } };
+
+    fire.addEventListener('click', () => {
+        sendMan(fire.classList.contains('lit') ? 'sit' : 'fire');
+        sendDog('visit');
+    });
+    chair.addEventListener('click', () => fire.click());
+    pond.addEventListener('click', () => { if (manSpots().fish !== null) { sendMan('fish'); sendDog('visit'); } });
+    for (const [b, kind] of [[water, 'drink'], [food, 'eat']]) {
+        b.addEventListener('click', () => { if (isEmpty(b)) sendMan('fill'); else sendDog(kind); });
+    }
+    house.addEventListener('click', () => sendDog('sleep'));
+    cabin.addEventListener('click', () => sendMan(null));
+
     // ---- Loop -----------------------------------------------------------------
     const SPEED = 44;                    // px per second
 
-    const manIsSettled = () => man.style.visibility === 'visible' && ['fish', 'catch', 'chill'].includes(mState);
+    const manIsSettled = () => ['fish', 'catch', 'chill', 'light'].includes(mState) ||
+        (mState === 'go' && (mTask === 'fire' || mTask === 'sit' || mTask === 'fish'));
 
     function pickNext() {
         const r = Math.random();
@@ -1194,7 +1298,9 @@ fitToScreen();
             if (heartClock > 0.35) { heartClock = 0; heart(); }
         } else if (state === 'eat' || state === 'drink') {
             frame = Math.floor(clock / 0.22) % 2 ? 'eatB' : 'eatA';
-        } else if (state === 'sit' || state === 'sleep' || state === 'visit') {
+        } else if (state === 'visit') {
+            frame = mState === 'chill' && clock % 4.5 > 3.2 ? 'petA' : 'sit';
+        } else if (state === 'sit' || state === 'sleep') {
             frame = 'sit';
         }
         draw();
