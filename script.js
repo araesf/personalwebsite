@@ -416,89 +416,139 @@ fitToScreen();
 // ============================================
 // 8-bit dog
 //
-// A little pixel dog that wanders along the bottom of the page, stops to sit
-// now and then, and hops when you click it. Drawn as SVG rects in the text
-// colour so it follows the light/dark theme.
+// A little brown pixel dog that wanders along the bottom of the page and
+// sits a lot. Click (or tap) it to pet it: it sits, wags, sticks its tongue
+// out and floats a few hearts. Its position is kept in sessionStorage so it
+// carries on from the same spot when you change pages.
 // ============================================
 
 (function initDog() {
-    // '#' body, 'o' eye (background colour), '.' empty. Facing right.
-    const TOP = [
-        '...........#....',
-        '..........###...',
-        '.#........#o###.',
-        '.#.......######.',
-        '..#.....#####...',
-        '..#########.....',
-        '..#########.....',
-        '..#########.....',
-    ];
-    const LEGS = {
-        stand: ['..#.#....#.#....', '..#.#....#.#....'],
-        step:  ['..#.#....#.#....', '.#...#..#...#...'],
-        sit:   ['..##.....#.#....', '.###.....#.#....'],
+    const COLORS = {
+        b: '#9a6234',   // brown
+        d: '#5e3a1c',   // dark brown: ears, tail, paws
+        l: '#dcae7a',   // tan: muzzle, belly
+        k: '#1b1b1b',   // eye, nose
+        p: '#ec8c9c',   // tongue
     };
-    const PX = 4;
-    const W = 16, H = TOP.length + 2;
+    // Facing right. Every sprite is 16 x 11 so the paws stay on the floor.
+    const STAND = [
+        '................',
+        '..........dd....',
+        '.........dbbd...',
+        '.d.......bkbbb..',
+        '.d.......bbblllk',
+        '..d.....bbbbb...',
+        '..bbbbbbbbbb....',
+        '..bbbbbbbbbb....',
+        '..blllllllbb....',
+    ];
+    const WALK_A = [...STAND, '..b.b....b.b....', '..d.d....d.d....'];
+    const WALK_B = [...STAND, '..b.b....b.b....', '.d...d..d...d...'];
+    const SIT = [
+        '..........dd....',
+        '.........dbbd...',
+        '.........bkbbb..',
+        '.........bbblllk',
+        '........bbbbb...',
+        '......bbbbbb....',
+        '.d...bbbbbbb....',
+        '.d..bbbbbllb....',
+        '..d.bbbbbllb....',
+        '...dbbbbbb.b....',
+        '....ddddd..d....',
+    ];
+    const SIT_WAG = SIT.map((row, y) =>
+        y === 6 || y === 7 ? '.' + row.slice(1) :
+        y === 8 ? '..' + row.slice(2) :
+        y === 9 ? '.dd' + row.slice(3) :
+        y === 10 ? 'd...' + row.slice(4) : row);
+    const tongue = (rows) => rows.map((row, y) => y === 4 ? row.slice(0, 13) + 'p' + row.slice(14) : row);
+    const SPRITES = {
+        walkA: WALK_A, walkB: WALK_B, sit: SIT,
+        petA: tongue(SIT), petB: tongue(SIT_WAG),
+    };
+
+    const PX = 4, W = 16, H = 11;
 
     function svg(rows) {
         let rects = '';
         rows.forEach((row, y) => [...row].forEach((c, x) => {
-            if (c === '#') rects += `<rect x="${x}" y="${y}" width="1" height="1"/>`;
-            if (c === 'o') rects += `<rect x="${x}" y="${y}" width="1" height="1" style="fill:var(--bg)"/>`;
+            if (COLORS[c]) rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${COLORS[c]}"/>`;
         }));
         return `<svg viewBox="0 0 ${W} ${H}" width="${W * PX}" height="${H * PX}" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
     }
-    const frames = {
-        stand: svg([...TOP, ...LEGS.stand]),
-        step: svg([...TOP, ...LEGS.step]),
-        sit: svg([...TOP.slice(0, 5), '..#######........'.slice(0, 16), '.#########......', '.#########......', ...LEGS.sit]),
-    };
+    const frames = {};
+    for (const k in SPRITES) frames[k] = svg(SPRITES[k]);
 
-    const dog = document.createElement('div');
+    const dog = document.createElement('button');
+    dog.type = 'button';
     dog.className = 'dog';
-    dog.title = 'woof';
+    dog.setAttribute('aria-label', 'Pet the dog');
+    const body = document.createElement('div');
+    body.className = 'dog-body';
+    dog.appendChild(body);
     document.body.appendChild(dog);
 
-    let x = Math.random() * Math.max(0, window.innerWidth - W * PX);
-    let dir = Math.random() < 0.5 ? 1 : -1;
-    let state = 'walk', stateLeft = 3 + Math.random() * 4;
-    let stepClock = 0, frame = 'stand', hop = 0;
-    const SPEED = 38;                    // px per second
+    // ---- State, restored across pages ----------------------------------
+    const KEY = 'dog';
+    const maxX = () => Math.max(0, window.innerWidth - W * PX);
+    let st = null;
+    try { st = JSON.parse(sessionStorage.getItem(KEY)); } catch (e) {}
+    let x = st && typeof st.x === 'number' ? Math.min(st.x, maxX()) : Math.random() * maxX();
+    let dir = st && (st.dir === 1 || st.dir === -1) ? st.dir : (Math.random() < 0.5 ? 1 : -1);
+    let state = st && st.state === 'sit' ? 'sit' : 'walk';
+    let stateLeft = st && st.stateLeft > 0 ? st.stateLeft : 3 + Math.random() * 3;
 
+    function save() {
+        try { sessionStorage.setItem(KEY, JSON.stringify({ x, dir, state: state === 'pet' ? 'sit' : state, stateLeft })); } catch (e) {}
+    }
+    window.addEventListener('pagehide', save);
+    setInterval(save, 500);
+
+    let frame = state === 'walk' ? 'walkA' : 'sit';
+    let shown = null;
     function draw() {
-        dog.innerHTML = frames[frame];
-        dog.style.transform = `translate(${x}px, ${-hop}px) scaleX(${dir})`;
+        if (shown !== frame) { body.innerHTML = frames[frame]; shown = frame; }
+        dog.style.transform = `translateX(${x}px)`;
+        body.style.transform = `scaleX(${dir})`;
     }
 
+    // ---- Petting --------------------------------------------------------
+    function heart() {
+        const h = document.createElement('span');
+        h.className = 'dog-heart';
+        h.textContent = '♥';
+        h.style.left = (20 + Math.random() * 24) + 'px';
+        h.style.animationDuration = (0.9 + Math.random() * 0.5) + 's';
+        dog.appendChild(h);
+        h.addEventListener('animationend', () => h.remove());
+    }
+
+    let heartClock = 0;
     dog.addEventListener('click', () => {
-        if (hop > 0) return;
-        let t = 0;
-        const jump = (now) => {
-            t += 16;
-            hop = Math.max(0, Math.sin((t / 360) * Math.PI) * 18);
-            draw();
-            if (t < 360) requestAnimationFrame(jump); else { hop = 0; draw(); }
-        };
-        requestAnimationFrame(jump);
+        state = 'pet';
+        stateLeft = 2.6;
+        heartClock = 0;
+        heart();
+        if (still) { frame = 'petA'; draw(); setTimeout(() => { state = 'sit'; frame = 'sit'; draw(); }, 1500); }
     });
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        frame = 'sit'; draw();
-        return;
-    }
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still) { state = 'sit'; frame = 'sit'; draw(); return; }
 
-    let prev = null;
+    // ---- Loop -----------------------------------------------------------
+    const SPEED = 34;                    // px per second
+    let prev = null, clock = 0;
     function tick(now) {
         const dt = prev === null ? 0 : Math.min((now - prev) / 1000, 0.1);
         prev = now;
-        const maxX = Math.max(0, window.innerWidth - W * PX);
+        clock += dt;
 
         stateLeft -= dt;
         if (stateLeft <= 0) {
-            if (state === 'walk') { state = 'sit'; stateLeft = 2 + Math.random() * 3; }
+            if (state === 'walk') { state = 'sit'; stateLeft = 4 + Math.random() * 5; }
             else {
-                state = 'walk'; stateLeft = 4 + Math.random() * 6;
+                state = 'walk'; stateLeft = 3 + Math.random() * 4;
                 if (Math.random() < 0.4) dir = -dir;
             }
         }
@@ -506,14 +556,87 @@ fitToScreen();
         if (state === 'walk') {
             x += dir * SPEED * dt;
             if (x <= 0) { x = 0; dir = 1; }
-            if (x >= maxX) { x = maxX; dir = -1; }
-            stepClock += dt;
-            if (stepClock > 0.16) { stepClock = 0; frame = frame === 'step' ? 'stand' : 'step'; }
+            if (x >= maxX()) { x = maxX(); dir = -1; }
+            frame = Math.floor(clock / 0.16) % 2 ? 'walkB' : 'walkA';
+        } else if (state === 'pet') {
+            frame = Math.floor(clock / 0.12) % 2 ? 'petB' : 'petA';
+            heartClock += dt;
+            if (heartClock > 0.35) { heartClock = 0; heart(); }
         } else {
             frame = 'sit';
         }
         draw();
         requestAnimationFrame(tick);
     }
+    draw();
     requestAnimationFrame(tick);
+})();
+
+// ============================================
+// Song carousel
+//
+// Native horizontal scroll with snap, so trackpads and touch just work.
+// On top: arrow buttons, click-and-drag with a mouse, and a vertical mouse
+// wheel turned into sideways scrolling while the pointer is over it.
+// ============================================
+
+(function initCarousel() {
+    const track = document.querySelector('.songs');
+    if (!track) return;
+    const prev = document.querySelector('.car-prev');
+    const next = document.querySelector('.car-next');
+
+    const step = () => {
+        const card = track.querySelector('.card');
+        const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+        return card ? (card.offsetWidth + gap) * 2 : track.clientWidth * 0.8;
+    };
+
+    function update() {
+        const max = track.scrollWidth - track.clientWidth - 2;
+        if (prev) prev.disabled = track.scrollLeft <= 2;
+        if (next) next.disabled = track.scrollLeft >= max;
+        track.classList.toggle('at-end', track.scrollLeft >= max);
+    }
+
+    prev && prev.addEventListener('click', () => track.scrollBy({ left: -step() }));
+    next && next.addEventListener('click', () => track.scrollBy({ left: step() }));
+    track.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    window.addEventListener('load', update);
+    update();
+
+    track.addEventListener('wheel', (e) => {
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            track.scrollLeft += e.deltaY;
+            e.preventDefault();
+        }
+    }, { passive: false });
+
+    // Mouse drag; a drag shouldn't count as a click on the card's link.
+    let down = null, moved = false;
+    track.addEventListener('pointerdown', (e) => {
+        if (e.pointerType !== 'mouse' || e.button !== 0) return;
+        down = { x: e.clientX, left: track.scrollLeft };
+        moved = false;
+    });
+    window.addEventListener('pointermove', (e) => {
+        if (!down) return;
+        const dx = e.clientX - down.x;
+        if (!moved && Math.abs(dx) > 4) { moved = true; track.classList.add('dragging'); }
+        if (moved) track.scrollLeft = down.left - dx;
+    });
+    window.addEventListener('pointerup', () => {
+        if (!down) return;
+        down = null;
+        if (moved) {
+            track.classList.remove('dragging');
+            // let snap settle on the nearest card
+            const s = step() / 2;
+            track.scrollTo({ left: Math.round(track.scrollLeft / s) * s, behavior: 'smooth' });
+        }
+    });
+    track.addEventListener('click', (e) => {
+        if (moved) { e.preventDefault(); moved = false; }
+    }, true);
 })();

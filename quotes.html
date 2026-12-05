@@ -42,18 +42,92 @@
 
         <section class="music">
             <h2 class="label">Top songs of 2026</h2>
-            <ol class="songs">
-                <li class="song"><a href="https://open.spotify.com/search/My%20Sweet%20Lord%20George%20Harrison" target="_blank" rel="noopener" class="song-title">My Sweet Lord</a> <span class="song-artist">George Harrison</span></li>
-                <li class="song"><a href="https://open.spotify.com/search/Sultans%20of%20Swing%20Dire%20Straits" target="_blank" rel="noopener" class="song-title">Sultans of Swing</a> <span class="song-artist">Dire Straits</span></li>
-                <li class="song"><a href="https://open.spotify.com/search/Why%20Worry%20Dire%20Straits" target="_blank" rel="noopener" class="song-title">Why Worry</a> <span class="song-artist">Dire Straits</span></li>
-                <li class="song"><a href="https://open.spotify.com/search/Money%20for%20Nothing%20Dire%20Straits" target="_blank" rel="noopener" class="song-title">Money for Nothing</a> <span class="song-artist">Dire Straits</span></li>
-                <li class="song"><a href="https://open.spotify.com/search/Don%27t%20Let%20Me%20Down%20The%20Beatles" target="_blank" rel="noopener" class="song-title">Don&rsquo;t Let Me Down (Rooftop Performance)</a> <span class="song-artist">The Beatles</span></li>
-                <li class="song"><a href="https://open.spotify.com/search/Get%20Back%20The%20Beatles" target="_blank" rel="noopener" class="song-title">Get Back (Rooftop Performance)</a> <span class="song-artist">The Beatles</span></li>
-                <li class="song"><a href="https://open.spotify.com/search/Here%20Comes%20the%20Sun%20The%20Beatles" target="_blank" rel="noopener" class="song-title">Here Comes the Sun</a> <span class="song-artist">The Beatles</span></li>
-                <li class="song"><a href="https://open.spotify.com/search/Your%20Latest%20Trick%20Dire%20Straits" target="_blank" rel="noopener" class="song-title">Your Latest Trick (Live 1992)</a> <span class="song-artist">Dire Straits</span></li>
-                <li class="song"><a href="https://open.spotify.com/search/All%20Along%20the%20Watchtower%20Jimi%20Hendrix" target="_blank" rel="noopener" class="song-title">All Along the Watchtower</a> <span class="song-artist">Jimi Hendrix</span></li>
-                <li class="song"><a href="https://open.spotify.com/search/Give%20Me%20Love%20George%20Harrison" target="_blank" rel="noopener" class="song-title">Give Me Love (Give Me Peace on Earth)</a> <span class="song-artist">George Harrison</span></li>
-            </ol>
+            <div class="carousel">
+                <button type="button" class="car-btn car-prev" aria-label="Previous songs">&lsaquo;</button>
+                <ol class="songs" tabindex="0" aria-label="Top songs of 2026">
+                    <li class="card">
+                        <a href="https://open.spotify.com/search/My%20Sweet%20Lord%20George%20Harrison" target="_blank" rel="noopener" draggable="false">
+                            <img src="imgs/albums/my-sweet-lord.jpg" alt="" width="300" height="300" loading="lazy" draggable="false">
+                            <span class="card-rank">1</span>
+                            <span class="card-title">My Sweet Lord</span>
+                            <span class="card-artist">George Harrison</span>
+                        </a>
+                    </li>
+                    <li class="card">
+                        <a href="https://open.spotify.com/search/Sultans%20of%20Swing%20Dire%20Straits" target="_blank" rel="noopener" draggable="false">
+                            <img src="imgs/albums/sultans-of-swing.jpg" alt="" width="300" height="300" loading="lazy" draggable="false">
+                            <span class="card-rank">2</span>
+                            <span class="card-title">Sultans of Swing</span>
+                            <span class="card-artist">Dire Straits</span>
+                        </a>
+                    </li>
+                    <li class="card">
+                        <a href="https://open.spotify.com/search/Why%20Worry%20Dire%20Straits" target="_blank" rel="noopener" draggable="false">
+                            <img src="imgs/albums/money-for-nothing.jpg" alt="" width="300" height="300" loading="lazy" draggable="false">
+                            <span class="card-rank">3</span>
+                            <span class="card-title">Why Worry</span>
+                            <span class="card-artist">Dire Straits</span>
+                        </a>
+                    </li>
+                    <li class="card">
+                        <a href="https://open.spotify.com/search/Money%20for%20Nothing%20Dire%20Straits" target="_blank" rel="noopener" draggable="false">
+                            <img src="imgs/albums/money-for-nothing.jpg" alt="" width="300" height="300" loading="lazy" draggable="false">
+                            <span class="card-rank">4</span>
+                            <span class="card-title">Money for Nothing</span>
+                            <span class="card-artist">Dire Straits</span>
+                        </a>
+                    </li>
+                    <li class="card">
+                        <a href="https://open.spotify.com/search/Don%27t%20Let%20Me%20Down%20Rooftop%20Performance%20Beatles" target="_blank" rel="noopener" draggable="false">
+                            <img src="imgs/albums/dont-let-me-down.jpg" alt="" width="300" height="300" loading="lazy" draggable="false">
+                            <span class="card-rank">5</span>
+                            <span class="card-title">Don&rsquo;t Let Me Down</span>
+                            <span class="card-artist">The Beatles</span>
+                        </a>
+                    </li>
+                    <li class="card">
+                        <a href="https://open.spotify.com/search/Get%20Back%20Rooftop%20Performance%20Beatles" target="_blank" rel="noopener" draggable="false">
+                            <img src="imgs/albums/dont-let-me-down.jpg" alt="" width="300" height="300" loading="lazy" draggable="false">
+                            <span class="card-rank">6</span>
+                            <span class="card-title">Get Back</span>
+                            <span class="card-artist">The Beatles</span>
+                        </a>
+                    </li>
+                    <li class="card">
+                        <a href="https://open.spotify.com/search/Here%20Comes%20the%20Sun%20Beatles" target="_blank" rel="noopener" draggable="false">
+                            <img src="imgs/albums/here-comes-the-sun.jpg" alt="" width="300" height="300" loading="lazy" draggable="false">
+                            <span class="card-rank">7</span>
+                            <span class="card-title">Here Comes the Sun</span>
+                            <span class="card-artist">The Beatles</span>
+                        </a>
+                    </li>
+                    <li class="card">
+                        <a href="https://open.spotify.com/search/Your%20Latest%20Trick%20Live%201992%20Dire%20Straits" target="_blank" rel="noopener" draggable="false">
+                            <img src="imgs/albums/your-latest-trick-live.jpg" alt="" width="300" height="300" loading="lazy" draggable="false">
+                            <span class="card-rank">8</span>
+                            <span class="card-title">Your Latest Trick (Live)</span>
+                            <span class="card-artist">Dire Straits</span>
+                        </a>
+                    </li>
+                    <li class="card">
+                        <a href="https://open.spotify.com/search/All%20Along%20the%20Watchtower%20Jimi%20Hendrix" target="_blank" rel="noopener" draggable="false">
+                            <img src="imgs/albums/all-along-the-watchtower.jpg" alt="" width="300" height="300" loading="lazy" draggable="false">
+                            <span class="card-rank">9</span>
+                            <span class="card-title">All Along the Watchtower</span>
+                            <span class="card-artist">Jimi Hendrix</span>
+                        </a>
+                    </li>
+                    <li class="card">
+                        <a href="https://open.spotify.com/search/Give%20Me%20Love%20George%20Harrison" target="_blank" rel="noopener" draggable="false">
+                            <img src="imgs/albums/give-me-love.jpg" alt="" width="300" height="300" loading="lazy" draggable="false">
+                            <span class="card-rank">10</span>
+                            <span class="card-title">Give Me Love</span>
+                            <span class="card-artist">George Harrison</span>
+                        </a>
+                    </li>
+                </ol>
+                <button type="button" class="car-btn car-next" aria-label="Next songs">&rsaquo;</button>
+            </div>
         </section>
 
         <footer class="tail">
