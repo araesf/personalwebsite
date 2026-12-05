@@ -6,6 +6,33 @@
     --rule: rgba(0, 0, 0, 0.12);
 }
 
+/* Dark theme: follows the system unless a choice is stored (data-theme). */
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --bg: #000000;
+        --ink: #ffffff;
+        --muted: #b0b0b0;
+        --faint: #808080;
+        --rule: rgba(255, 255, 255, 0.16);
+        color-scheme: dark;
+    }
+}
+
+:root[data-theme="dark"] {
+    --bg: #000000;
+    --ink: #ffffff;
+    --muted: #b0b0b0;
+    --faint: #808080;
+    --rule: rgba(255, 255, 255, 0.16);
+    color-scheme: dark;
+}
+
+/* Logos are drawn for light backgrounds; give them a white chip on dark. */
+:root[data-theme-resolved="dark"] .row-icon {
+    background: #ffffff;
+    padding: 1px;
+}
+
 * {
     margin: 0;
     padding: 0;
@@ -211,13 +238,24 @@ body {
     margin-top: 1.35rem;
 }
 
-.tail a {
+.tail a,
+.tail button {
     color: var(--muted);
     font-size: 0.9rem;
     text-decoration: underline;
     text-underline-offset: 3px;
     text-decoration-thickness: 1px;
     text-decoration-color: var(--rule);
+}
+
+.tail button {
+    font: inherit;
+    font-size: 0.9rem;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    margin-left: auto;
 }
 
 /* Responsive
