@@ -990,8 +990,8 @@ fitToScreen();
     // they're empty, lights the campfire when it has burned out and sits by
     // it for a while, and goes fishing at the pond (sometimes landing one).
     // Between jobs they go back inside.
-    const MAN_SPEED = 24;                // px per second
-    let mState = 'inside', mTask = null, mLeft = 3 + Math.random() * 4, mx = 0, mShown = null;
+    const MAN_SPEED = 34;                // px per second
+    let mState = 'inside', mTask = null, mLeft = 1 + Math.random() * 2, mx = 0, mShown = null;
     let fireLeft = 0;
     fire.classList.remove('lit');        // starts cold; someone has to light it
 
@@ -1014,13 +1014,13 @@ fitToScreen();
     }
     function chooseTask(spots) {
         if ((isEmpty(water) || isEmpty(food)) && Math.random() < 0.85) return 'fill';
-        if (!fire.classList.contains('lit') && Math.random() < 0.6) return 'fire';
+        if (!fire.classList.contains('lit') && Math.random() < 0.75) return 'fire';
         if (spots.fish !== null && Math.random() < 0.8) return 'fish';
         return null;                                      // nothing to do: stay in
     }
     // After a job: sometimes straight on to the next one, otherwise home.
     function manNext(spots) {
-        const next = Math.random() < 0.45 ? chooseTask(spots) : null;
+        const next = Math.random() < 0.8 ? chooseTask(spots) : null;
         if (next) { mTask = next; mState = 'go'; } else { mTask = null; mState = 'home'; }
     }
     function manTick(dt, clock) {
@@ -1038,15 +1038,15 @@ fitToScreen();
             manDraw('a', false, false);
             if (mLeft <= 0) {
                 mTask = chooseTask(spots);
-                if (mTask) mState = 'go'; else mLeft = 4 + Math.random() * 6;
+                if (mTask) mState = 'go'; else mLeft = 1.5 + Math.random() * 2;
             }
         } else if (mState === 'go' || mState === 'home') {
             const tx = mState === 'home' ? spots.door : spots[mTask];
             const dx = tx - mx;
             if (Math.abs(dx) < 1.5) {
                 mx = tx;
-                if (mState === 'home') { mState = 'inside'; mLeft = 6 + Math.random() * 8; }
-                else if (mTask === 'fish') { mState = 'fish'; mLeft = 12 + Math.random() * 8; }
+                if (mState === 'home') { mState = 'inside'; mLeft = 2 + Math.random() * 3; }
+                else if (mTask === 'fish') { mState = 'fish'; mLeft = 6 + Math.random() * 5; }
                 else if (mTask === 'fill') { mState = 'pour'; mLeft = 2.4; }
                 else { mState = 'light'; mLeft = 2; }
             } else {
@@ -1056,7 +1056,7 @@ fitToScreen();
         } else if (mState === 'fish') {
             manDraw('fish', true, false);
             if (mLeft <= 0) {
-                if (Math.random() < 0.7) { mState = 'catch'; mLeft = 2.6; } else manNext(spots);
+                if (Math.random() < 0.85) { mState = 'catch'; mLeft = 2.6; } else manNext(spots);
             }
         } else if (mState === 'catch') {
             manDraw('catch', true, false);
@@ -1072,8 +1072,8 @@ fitToScreen();
             manDraw('light', true, false);
             if (mLeft <= 0) {
                 fire.classList.add('lit');
-                fireLeft = 45 + Math.random() * 35;
-                mState = 'chill'; mLeft = 10 + Math.random() * 8;
+                fireLeft = 25 + Math.random() * 15;
+                mState = 'chill'; mLeft = 7 + Math.random() * 5;
             }
         } else if (mState === 'chill') {
             manDraw('a', true, false);
@@ -1090,10 +1090,10 @@ fitToScreen();
         const r = Math.random();
         goal = null;
         // If the person is out fishing or by the fire, often go keep them company.
-        if (manIsSettled() && r < 0.45) { state = 'goto'; goal = { kind: 'visit' }; stateLeft = 60; return; }
-        let kind = r < 0.70 ? 'walk' : r < 0.78 ? 'sit' : r < 0.86 ? 'drink' : r < 0.94 ? 'eat' : 'sleep';
+        if (manIsSettled() && r < 0.75) { state = 'goto'; goal = { kind: 'visit' }; stateLeft = 60; return; }
+        let kind = r < 0.40 ? 'walk' : r < 0.46 ? 'sit' : r < 0.66 ? 'drink' : r < 0.86 ? 'eat' : 'sleep';
         if ((kind === 'drink' && isEmpty(water)) || (kind === 'eat' && isEmpty(food))) kind = 'walk';
-        if (kind === 'walk') { state = 'walk'; stateLeft = 6 + Math.random() * 9; if (Math.random() < 0.35) dir = -dir; }
+        if (kind === 'walk') { state = 'walk'; stateLeft = 3 + Math.random() * 5; if (Math.random() < 0.35) dir = -dir; }
         else if (kind === 'sit') { state = 'sit'; stateLeft = 1.5 + Math.random() * 2; }
         else { state = 'goto'; goal = { kind }; stateLeft = 60; }
     }
