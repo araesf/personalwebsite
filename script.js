@@ -412,3 +412,108 @@ window.addEventListener('resize', fitToScreen);
 window.addEventListener('orientationchange', fitToScreen);
 window.addEventListener('load', fitToScreen);
 fitToScreen();
+
+// ============================================
+// 8-bit dog
+//
+// A little pixel dog that wanders along the bottom of the page, stops to sit
+// now and then, and hops when you click it. Drawn as SVG rects in the text
+// colour so it follows the light/dark theme.
+// ============================================
+
+(function initDog() {
+    // '#' body, 'o' eye (background colour), '.' empty. Facing right.
+    const TOP = [
+        '...........#....',
+        '..........###...',
+        '.#........#o###.',
+        '.#.......######.',
+        '..#.....#####...',
+        '..#########.....',
+        '..#########.....',
+        '..#########.....',
+    ];
+    const LEGS = {
+        stand: ['..#.#....#.#....', '..#.#....#.#....'],
+        step:  ['..#.#....#.#....', '.#...#..#...#...'],
+        sit:   ['..##.....#.#....', '.###.....#.#....'],
+    };
+    const PX = 4;
+    const W = 16, H = TOP.length + 2;
+
+    function svg(rows) {
+        let rects = '';
+        rows.forEach((row, y) => [...row].forEach((c, x) => {
+            if (c === '#') rects += `<rect x="${x}" y="${y}" width="1" height="1"/>`;
+            if (c === 'o') rects += `<rect x="${x}" y="${y}" width="1" height="1" style="fill:var(--bg)"/>`;
+        }));
+        return `<svg viewBox="0 0 ${W} ${H}" width="${W * PX}" height="${H * PX}" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
+    }
+    const frames = {
+        stand: svg([...TOP, ...LEGS.stand]),
+        step: svg([...TOP, ...LEGS.step]),
+        sit: svg([...TOP.slice(0, 5), '..#######........'.slice(0, 16), '.#########......', '.#########......', ...LEGS.sit]),
+    };
+
+    const dog = document.createElement('div');
+    dog.className = 'dog';
+    dog.title = 'woof';
+    document.body.appendChild(dog);
+
+    let x = Math.random() * Math.max(0, window.innerWidth - W * PX);
+    let dir = Math.random() < 0.5 ? 1 : -1;
+    let state = 'walk', stateLeft = 3 + Math.random() * 4;
+    let stepClock = 0, frame = 'stand', hop = 0;
+    const SPEED = 38;                    // px per second
+
+    function draw() {
+        dog.innerHTML = frames[frame];
+        dog.style.transform = `translate(${x}px, ${-hop}px) scaleX(${dir})`;
+    }
+
+    dog.addEventListener('click', () => {
+        if (hop > 0) return;
+        let t = 0;
+        const jump = (now) => {
+            t += 16;
+            hop = Math.max(0, Math.sin((t / 360) * Math.PI) * 18);
+            draw();
+            if (t < 360) requestAnimationFrame(jump); else { hop = 0; draw(); }
+        };
+        requestAnimationFrame(jump);
+    });
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        frame = 'sit'; draw();
+        return;
+    }
+
+    let prev = null;
+    function tick(now) {
+        const dt = prev === null ? 0 : Math.min((now - prev) / 1000, 0.1);
+        prev = now;
+        const maxX = Math.max(0, window.innerWidth - W * PX);
+
+        stateLeft -= dt;
+        if (stateLeft <= 0) {
+            if (state === 'walk') { state = 'sit'; stateLeft = 2 + Math.random() * 3; }
+            else {
+                state = 'walk'; stateLeft = 4 + Math.random() * 6;
+                if (Math.random() < 0.4) dir = -dir;
+            }
+        }
+
+        if (state === 'walk') {
+            x += dir * SPEED * dt;
+            if (x <= 0) { x = 0; dir = 1; }
+            if (x >= maxX) { x = maxX; dir = -1; }
+            stepClock += dt;
+            if (stepClock > 0.16) { stepClock = 0; frame = frame === 'step' ? 'stand' : 'step'; }
+        } else {
+            frame = 'sit';
+        }
+        draw();
+        requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+})();

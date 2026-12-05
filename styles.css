@@ -274,6 +274,24 @@ body {
     font-size: 0.875rem;
 }
 
+/* 8-bit dog */
+.dog {
+    position: fixed;
+    left: 0;
+    bottom: 4px;
+    z-index: 2;
+    color: var(--ink);
+    fill: currentColor;
+    cursor: pointer;
+    line-height: 0;
+    transform-origin: center;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.dog svg {
+    display: block;
+}
+
 /* Footer */
 .tail {
     display: flex;
@@ -360,4 +378,9 @@ body {
     html {
         scroll-behavior: auto;
     }
+}
+
+/* Leave a strip along the bottom for the dog to walk in. */
+.shell {
+    padding-bottom: 56px;
 }
