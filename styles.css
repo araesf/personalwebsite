@@ -53,6 +53,12 @@ body {
     padding: 2rem 2.25rem;
 }
 
+/* Pages that read top-down (quotes) start at the top instead of centering. */
+.shell--top {
+    justify-content: flex-start;
+    padding-top: 3rem;
+}
+
 /* Masthead */
 .masthead {
     margin-bottom: 1.1rem;
