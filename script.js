@@ -437,6 +437,7 @@ function initBackdrop() {
     window.addEventListener('load', () => requestAnimationFrame(measureText));
     document.fonts && document.fonts.ready.then(() => requestAnimationFrame(measureText));
     window.addEventListener('resize', () => requestAnimationFrame(measureText));
+    document.addEventListener('layoutchange', () => requestAnimationFrame(measureText));
 
     const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -506,9 +507,8 @@ function resolveTheme() {
     resolveTheme();
     systemDark.addEventListener('change', resolveTheme);
 
-    const btn = document.getElementById('theme-toggle');
-    if (!btn) return;
-    btn.addEventListener('click', () => {
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('#theme-toggle')) return;
         const next = document.documentElement.dataset.themeResolved === 'dark' ? 'light' : 'dark';
         document.documentElement.dataset.theme = next;
         try { localStorage.setItem('theme', next); } catch (e) {}
@@ -1213,7 +1213,7 @@ fitToScreen();
 // wheel turned into sideways scrolling while the pointer is over it.
 // ============================================
 
-(function initCarousel() {
+function initCarousel() {
     const track = document.querySelector('.songs');
     if (!track) return;
     const prev = document.querySelector('.car-prev');
@@ -1272,4 +1272,58 @@ fitToScreen();
     track.addEventListener('click', (e) => {
         if (moved) { e.preventDefault(); moved = false; }
     }, true);
+}
+initCarousel();
+
+// ============================================
+// Page changes without a reload
+//
+// Moving between the home page and "Quotes and stuff" swaps just the text
+// column: the new page is fetched, its <main> replaces the current one with
+// a short fade, and the address bar and Back button are kept in step. The
+// backdrop, the yard, the dog and the person never restart. If anything goes
+// wrong it falls back to an ordinary page load.
+// ============================================
+
+(function initRouter() {
+    const isPage = (path) => /(\/|\/index\.html|\/quotes\.html|\/quotes)$/.test(path);
+    const wait = (ms) => new Promise(r => setTimeout(r, ms));
+    let busy = false;
+
+    async function go(url, push) {
+        if (busy) return;
+        busy = true;
+        const shell = document.querySelector('main.shell');
+        try {
+            shell.classList.add('leaving');
+            const [res] = await Promise.all([fetch(url), wait(170)]);
+            if (!res.ok) throw new Error(res.status);
+            const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+            const next = doc.querySelector('main.shell');
+            if (!next) throw new Error('no main');
+            shell.className = next.className + ' leaving';
+            shell.innerHTML = next.innerHTML;
+            document.title = doc.title;
+            if (push) history.pushState({}, '', url);
+            resolveTheme();          // relabel the Dark / Light toggle
+            fitToScreen();
+            initCarousel();
+            document.dispatchEvent(new Event('layoutchange'));
+            requestAnimationFrame(() => shell.classList.remove('leaving'));
+        } catch (e) {
+            location.href = url;
+        }
+        busy = false;
+    }
+
+    document.addEventListener('click', (e) => {
+        const a = e.target.closest('a');
+        if (!a || a.target === '_blank' || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        const u = new URL(a.href, location.href);
+        if (u.origin !== location.origin || !isPage(u.pathname) || location.protocol === 'file:') return;
+        e.preventDefault();
+        if (u.pathname !== location.pathname) go(u.pathname, true);
+    });
+
+    window.addEventListener('popstate', () => go(location.pathname, false));
 })();

@@ -716,3 +716,20 @@ body { font-family: Arial, Helvetica, sans-serif; font-size: 1.08rem; }
 }
 
 .s-pond { clip-path: inset(-60px 0 0 0); }   /* anything below the surface is hidden */
+
+/* ---- Page changes: the text column fades out and back in ---------------- */
+.shell { transition: opacity 0.17s ease; }
+.shell.leaving { opacity: 0; }
+
+/* ---- Quotes and stuff: same scale and plainness as the home page -------- */
+.shell--top { justify-content: center; padding-top: 2rem; }
+.quote { padding: 0.32rem 0; }
+.quote blockquote, .quote-original { font-size: 0.95rem; font-style: normal; line-height: 1.45; }
+.quote figcaption { font-size: 0.8rem; margin-top: 0.1rem; }
+.music { margin-top: 1.2rem; }
+.songs { gap: 0.7rem; padding: 0.15rem 0 0.2rem; }
+.card { width: 5.4rem; flex-basis: 5.4rem; }
+.card-rank { display: none; }
+.card-title { font-size: 0.8rem; margin-top: 0.35rem; }
+.card-artist { font-size: 0.74rem; }
+.car-btn { top: calc(2.7rem - 0.8rem); width: 1.6rem; height: 1.6rem; font-size: 1.05rem; }
