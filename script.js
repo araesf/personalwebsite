@@ -757,54 +757,43 @@ fitToScreen();
         '.tTtTtTt..',
         'tTt...tTt.',
     ];
-    const MAN_A = [
-        '..HHHH..',
-        '.HHHHHH.',
-        '..ssss..',
-        '..sssk..',
-        '..ssss..',
-        '.pppppp.',
-        '.pppppp.',
-        'spppppps',
-        '.pppppp.',
-        '..nnnn..',
-        '..nnnn..',
-        '..n..n..',
-        '..n..n..',
-        '..k..k..',
-    ];
-    const MAN_B = [
-        '..HHHH..',
-        '.HHHHHH.',
-        '..ssss..',
-        '..sssk..',
-        '..ssss..',
-        '.pppppp.',
-        '.pppppp.',
-        'spppppps',
-        '.pppppp.',
-        '..nnnn..',
-        '..nnnn..',
-        '..n..n..',
-        '.n....n.',
-        '.k....k.',
-    ];
-    const MAN_FISH = [
+    // The person. Every pose is 16 x 14 with the body in the left half, so
+    // tools held out in front (rod, bucket) have room.
+    const MAN_TOP = [
         '..HHHH..........',
         '.HHHHHH.........',
-        '..ssss.......d..',
-        '..sssk......dl..',
-        '..ssss.....d.l..',
-        '.pppppp...d..l..',
-        '.pppppp..d...l..',
-        'sppppppsd....l..',
-        '.pppppp......l..',
-        '..nnnn.......l..',
-        '..nnnn.......l..',
-        '..n..n.......l..',
-        '..n..n.......l..',
-        '..k..k.......l..',
+        '..ssss..........',
+        '..sssk..........',
+        '..ssss..........',
+        '.pppppp.........',
+        '.pppppp.........',
+        'spppppps........',
+        '.pppppp.........',
+        '..nnnn..........',
+        '..nnnn..........',
     ];
+    const LEGS_A = ['..n..n..........', '..n..n..........', '..k..k..........'];
+    const LEGS_B = ['..n..n..........', '.n....n.........', '.k....k.........'];
+    const put = (rows, marks) => {
+        const g = rows.map(r => [...r]);
+        for (const [x, y, ch] of marks) g[y][x] = ch;
+        return g.map(r => r.join(''));
+    };
+    const MAN_A = [...MAN_TOP, ...LEGS_A];
+    const MAN_B = [...MAN_TOP, ...LEGS_B];
+    const ROD = [[8, 7, 's'], [9, 6, 'd'], [10, 5, 'd'], [11, 4, 'd'], [12, 3, 'd'], [13, 2, 'd']];
+    const lineTo = (y1) => Array.from({ length: y1 - 2 }, (_, i) => [13, 3 + i, 'l']);
+    const MAN_FISH = put(MAN_A, [...ROD, ...lineTo(13)]);
+    // Fish on the line: orange body, tail up.
+    const MAN_CATCH = put(MAN_A, [...ROD, ...lineTo(5),
+        [13, 6, 'o'], [12, 7, 'o'], [13, 7, 'o'], [14, 7, 'o'], [12, 8, 'o'], [13, 8, 'y'], [14, 8, 'o'], [13, 9, 'o'], [12, 10, 'o'], [14, 10, 'o']]);
+    // Arm out and down with a bucket: filling bowls.
+    const MAN_POUR = put(MAN_A, [[8, 8, 's'], [9, 9, 's'], [9, 10, 'm'], [10, 10, 'm'], [11, 10, 'm'], [9, 11, 'm'], [10, 11, 'a'], [11, 11, 'm'], [10, 12, 'a']]);
+    // Arm out with a lit match: lighting the fire.
+    const MAN_LIGHT = put(MAN_A, [[8, 8, 's'], [9, 9, 's'], [10, 10, 'd'], [11, 11, 'y']]);
+    const FIRE_OFF = ['..........', '..........', '..........', '..........', '..........', '..........', '.tTtTtTt..', 'tTt...tTt.'];
+    const WATER_E = ['........', '.kkkkkk.', 'mmmmmmmm', '.mmmmmm.'];
+    const FOOD_E  = ['........', '.kkkkkk.', 'rrrrrrrr', '.rrrrrr.'];
     const WATER = ['........', '.aaaaaa.', 'mmmmmmmm', '.mmmmmm.'];
     const FOOD  = ['..ffff..', '.ffffff.', 'rrrrrrrr', '.rrrrrr.'];
 
@@ -867,13 +856,16 @@ fitToScreen();
     const smoke = '<span class="smoke"><i></i><i></i><i></i></span>';
     const cabin = el('s-cabin', sceneSvg(CABIN, 1) + smoke, back);
     const pond = el('s-pond', sceneSvg(POND, 1), back);
-    const fire = el('s-fire s-spread', '<span class="flame f-a">' + sceneSvg(FIRE_A, 1) + '</span><span class="flame f-b">' + sceneSvg(FIRE_B, 1) + '</span>' + smoke, back);
+    const fire = el('s-fire s-spread lit', '<span class="logs">' + sceneSvg(FIRE_OFF, 1) + '</span><span class="flame f-a">' + sceneSvg(FIRE_A, 1) + '</span><span class="flame f-b">' + sceneSvg(FIRE_B, 1) + '</span>' + smoke, back);
     fire.style.setProperty('--t', FIRE_AT);
     const man = el('s-man', '', back);
-    const manFrames = { a: sceneSvg(MAN_A, 1), b: sceneSvg(MAN_B, 1), fish: sceneSvg(MAN_FISH, 1) };
+    const manFrames = { a: sceneSvg(MAN_A, 1), b: sceneSvg(MAN_B, 1), fish: sceneSvg(MAN_FISH, 1),
+        catch: sceneSvg(MAN_CATCH, 1), pour: sceneSvg(MAN_POUR, 1), light: sceneSvg(MAN_LIGHT, 1) };
     const house = el('s-house', sceneSvg(HOUSE, 1) + '<span class="zs"><i>z</i><i>z</i><i>z</i></span>', back);
-    const water = el('s-water', sceneSvg(WATER, 1), back);
-    const food = el('s-food', sceneSvg(FOOD, 1), back);
+    const bowl = (full, empty) => '<span class="b-full">' + sceneSvg(full, 1) + '</span><span class="b-empty">' + sceneSvg(empty, 1) + '</span>';
+    const water = el('s-water', bowl(WATER, WATER_E), back);
+    const food = el('s-food', bowl(FOOD, FOOD_E), back);
+    const isEmpty = (b) => b.classList.contains('empty');
     document.body.appendChild(back);
 
     const dog = document.createElement('button');
@@ -918,14 +910,16 @@ fitToScreen();
         body.style.transform = `scaleX(${dir})`;
     }
 
-    // Where the dog has to stand for each errand.
+    // Where the dog has to stand for each errand. It comes at the bowls from
+    // the right, facing left, so it isn't standing inside its own house.
     function goalX(kind) {
         if (kind === 'sleep') {
             const r = house.getBoundingClientRect();
             return r.left + r.width / 2 - (W * PX) / 2;
         }
+        if (kind === 'visit') return mx - W * PX + 2 * PX;      // just left of the person
         const r = (kind === 'drink' ? water : food).getBoundingClientRect();
-        return r.left + r.width / 2 - W * PX + 2 * PX;   // nose over the bowl
+        return r.left + r.width / 2 - 2 * PX;                   // nose over the bowl
     }
 
     // ---- Petting ------------------------------------------------------------
@@ -991,55 +985,116 @@ fitToScreen();
     dog.addEventListener('pointercancel', release);
 
     // ---- The person ---------------------------------------------------------------
-    // Lives in the cabin: steps out, walks to the pond, fishes for a while,
-    // then walks home and goes back inside.
+    // Lives in the cabin and does the chores: refills the dog's bowls when
+    // they're empty, lights the campfire when it has burned out and sits by
+    // it for a while, and goes fishing at the pond (sometimes landing one).
+    // Between jobs they go back inside.
     const MAN_SPEED = 24;                // px per second
-    let mState = 'inside', mLeft = 3 + Math.random() * 4, mx = 0, mShown = null;
+    let mState = 'inside', mTask = null, mLeft = 3 + Math.random() * 4, mx = 0, mShown = null;
+    let fireLeft = 0;
+    fire.classList.remove('lit');        // starts cold; someone has to light it
+
     function manSpots() {
-        const c = cabin.getBoundingClientRect(), p = pond.getBoundingClientRect();
-        if (!p.width) return null;                       // no pond on this screen
+        const c = cabin.getBoundingClientRect();
         const unit = c.width / 24;                       // one sprite pixel
-        return { door: c.left + c.width / 2 - 4 * unit, pond: p.left - 10 * unit };
+        const p = pond.getBoundingClientRect(), w = water.getBoundingClientRect(), f = fire.getBoundingClientRect();
+        return {
+            door: c.left + c.width / 2 - 4 * unit,
+            fish: p.width ? p.left - 10 * unit : null,   // no pond on small screens
+            fill: w.left - 10 * unit,
+            fire: f.left - 11 * unit,
+        };
     }
-    function manDraw(frameKey, visible) {
+    function manDraw(frameKey, visible, flip) {
         if (mShown !== frameKey) { man.innerHTML = manFrames[frameKey]; mShown = frameKey; }
         man.style.visibility = visible ? 'visible' : 'hidden';
         man.style.transform = `translateX(${mx}px)`;
+        man.firstChild.style.transform = flip ? 'scaleX(-1)' : '';
+    }
+    function chooseTask(spots) {
+        if ((isEmpty(water) || isEmpty(food)) && Math.random() < 0.85) return 'fill';
+        if (!fire.classList.contains('lit') && Math.random() < 0.6) return 'fire';
+        if (spots.fish !== null && Math.random() < 0.8) return 'fish';
+        return null;                                      // nothing to do: stay in
+    }
+    // After a job: sometimes straight on to the next one, otherwise home.
+    function manNext(spots) {
+        const next = Math.random() < 0.45 ? chooseTask(spots) : null;
+        if (next) { mTask = next; mState = 'go'; } else { mTask = null; mState = 'home'; }
     }
     function manTick(dt, clock) {
         const spots = manSpots();
-        if (!spots) { manDraw('a', false); return; }
         mLeft -= dt;
+
+        if (fire.classList.contains('lit')) {
+            fireLeft -= dt;
+            if (fireLeft <= 0) fire.classList.remove('lit');
+        }
+
         const stride = Math.floor(clock / 0.2) % 2 ? 'b' : 'a';
         if (mState === 'inside') {
             mx = spots.door;
-            manDraw('a', false);
-            if (mLeft <= 0) mState = 'toPond';
-        } else if (mState === 'toPond') {
-            mx = Math.min(spots.pond, mx + MAN_SPEED * dt);
-            manDraw(stride, true);
-            if (mx >= spots.pond) { mState = 'fish'; mLeft = 14 + Math.random() * 10; }
+            manDraw('a', false, false);
+            if (mLeft <= 0) {
+                mTask = chooseTask(spots);
+                if (mTask) mState = 'go'; else mLeft = 4 + Math.random() * 6;
+            }
+        } else if (mState === 'go' || mState === 'home') {
+            const tx = mState === 'home' ? spots.door : spots[mTask];
+            const dx = tx - mx;
+            if (Math.abs(dx) < 1.5) {
+                mx = tx;
+                if (mState === 'home') { mState = 'inside'; mLeft = 6 + Math.random() * 8; }
+                else if (mTask === 'fish') { mState = 'fish'; mLeft = 12 + Math.random() * 8; }
+                else if (mTask === 'fill') { mState = 'pour'; mLeft = 2.4; }
+                else { mState = 'light'; mLeft = 2; }
+            } else {
+                mx += Math.sign(dx) * Math.min(MAN_SPEED * dt, Math.abs(dx));
+                manDraw(stride, true, dx < 0);
+            }
         } else if (mState === 'fish') {
-            mx = spots.pond;
-            manDraw('fish', true);
-            if (mLeft <= 0) mState = 'toCabin';
-        } else {
-            mx = Math.max(spots.door, mx - MAN_SPEED * dt);
-            manDraw(stride, true);
-            man.firstChild.style.transform = 'scaleX(-1)';
-            if (mx <= spots.door) { mState = 'inside'; mLeft = 8 + Math.random() * 10; mShown = null; }
+            manDraw('fish', true, false);
+            if (mLeft <= 0) {
+                if (Math.random() < 0.7) { mState = 'catch'; mLeft = 2.6; } else manNext(spots);
+            }
+        } else if (mState === 'catch') {
+            manDraw('catch', true, false);
+            if (mLeft <= 0) manNext(spots);
+        } else if (mState === 'pour') {
+            manDraw('pour', true, false);
+            if (mLeft <= 0) {
+                water.classList.remove('empty');
+                food.classList.remove('empty');
+                manNext(spots);
+            }
+        } else if (mState === 'light') {
+            manDraw('light', true, false);
+            if (mLeft <= 0) {
+                fire.classList.add('lit');
+                fireLeft = 45 + Math.random() * 35;
+                mState = 'chill'; mLeft = 10 + Math.random() * 8;
+            }
+        } else if (mState === 'chill') {
+            manDraw('a', true, false);
+            if (mLeft <= 0) manNext(spots);
         }
     }
 
     // ---- Loop -----------------------------------------------------------------
     const SPEED = 44;                    // px per second
 
+    const manIsSettled = () => man.style.visibility === 'visible' && ['fish', 'catch', 'chill'].includes(mState);
+
     function pickNext() {
         const r = Math.random();
         goal = null;
-        if (r < 0.72) { state = 'walk'; stateLeft = 6 + Math.random() * 9; if (Math.random() < 0.35) dir = -dir; }
-        else if (r < 0.82) { state = 'sit'; stateLeft = 1.5 + Math.random() * 2; }
-        else { state = 'goto'; goal = { kind: r < 0.88 ? 'drink' : r < 0.94 ? 'eat' : 'sleep' }; stateLeft = 60; }
+        // If the person is out fishing or by the fire, often go keep them company.
+        if (manIsSettled() && r < 0.45) { state = 'goto'; goal = { kind: 'visit' }; stateLeft = 60; return; }
+        let kind = r < 0.70 ? 'walk' : r < 0.78 ? 'sit' : r < 0.86 ? 'drink' : r < 0.94 ? 'eat' : 'sleep';
+        if ((kind === 'drink' && isEmpty(water)) || (kind === 'eat' && isEmpty(food))) kind = 'walk';
+        if (kind === 'walk') { state = 'walk'; stateLeft = 6 + Math.random() * 9; if (Math.random() < 0.35) dir = -dir; }
+        else if (kind === 'sit') { state = 'sit'; stateLeft = 1.5 + Math.random() * 2; }
+        else { state = 'goto'; goal = { kind }; stateLeft = 60; }
     }
 
     let prev = null, clock = 0;
@@ -1055,7 +1110,8 @@ fitToScreen();
             if (Math.abs(dx) < 2) {
                 x = tx;
                 if (goal.kind === 'sleep') { state = 'sleep'; stateLeft = 5 + Math.random() * 3; setAsleep(true); }
-                else { state = goal.kind; stateLeft = 3 + Math.random() * 1.5; dir = 1; }
+                else if (goal.kind === 'visit') { state = 'visit'; stateLeft = 8 + Math.random() * 8; dir = 1; }
+                else { state = goal.kind; stateLeft = 3 + Math.random() * 1.5; dir = -1; }
             } else {
                 dir = dx > 0 ? 1 : -1;
                 x += dir * Math.min(SPEED * dt, Math.abs(dx));
@@ -1063,8 +1119,19 @@ fitToScreen();
             }
         } else if (stateLeft <= 0) {
             if (state === 'sleep') { setAsleep(false); dir = -1; state = 'sit'; stateLeft = 1.5; }
-            else if (state === 'pet' || state === 'eat' || state === 'drink') { state = 'sit'; stateLeft = 1.5 + Math.random() * 2; }
+            else if (state === 'pet' || state === 'eat' || state === 'drink') {
+                // An emptied bowl stays empty until the person refills it.
+                if (state === 'eat') food.classList.add('empty');
+                if (state === 'drink') water.classList.add('empty');
+                state = 'sit'; stateLeft = 1.5 + Math.random() * 2;
+            }
             else pickNext();
+        }
+
+        // Keeping the person company ends when they pack up; a visit that's
+        // still on its way is called off too.
+        if ((state === 'visit' || (state === 'goto' && goal && goal.kind === 'visit')) && !manIsSettled()) {
+            state = 'sit'; goal = null; stateLeft = 1 + Math.random() * 2;
         }
 
         if (state === 'drag') {
@@ -1085,7 +1152,7 @@ fitToScreen();
             if (heartClock > 0.35) { heartClock = 0; heart(); }
         } else if (state === 'eat' || state === 'drink') {
             frame = Math.floor(clock / 0.22) % 2 ? 'eatB' : 'eatA';
-        } else if (state === 'sit' || state === 'sleep') {
+        } else if (state === 'sit' || state === 'sleep' || state === 'visit') {
             frame = 'sit';
         }
         draw();

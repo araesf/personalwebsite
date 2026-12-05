@@ -494,9 +494,9 @@ body {
 .scene > div { position: absolute; bottom: 0; }
 .scene svg { display: block; }
 
-.s-house { right: 10px; }
-.s-food  { right: calc(10px + 22 * var(--spx)); }
-.s-water { right: calc(10px + 32 * var(--spx)); }
+.s-house { left: calc(12px + 28 * var(--spx)); }
+.s-water { left: calc(12px + 51 * var(--spx)); }
+.s-food  { left: calc(12px + 61 * var(--spx)); }
 
 /* Dog is inside the house: hide it and float some z's out of the door. */
 .dog.away { visibility: hidden; pointer-events: none; }
@@ -593,11 +593,11 @@ body { font-family: Arial, Helvetica, sans-serif; font-size: 1.08rem; }
 .card { width: 7.5rem; min-width: 0; overflow: hidden; }
 
 /* ---- Cabin, pond, campfire, person ------------------------------------ */
-.scene { --yl: 250px; --yr: 150px; }          /* ground kept clear at each end */
+.scene { --yl: 356px; --yr: 16px; }           /* ground kept clear at each end */
 .s-spread { left: calc(var(--yl) + (100% - var(--yl) - var(--yr)) * var(--t)) !important; }
 
 .s-cabin { left: 12px; }
-.s-pond  { left: 150px; }
+.s-pond  { left: 256px; }
 .s-man   { left: 0; }
 
 .flame { display: block; }
@@ -635,12 +635,44 @@ body { font-family: Arial, Helvetica, sans-serif; font-size: 1.08rem; }
 }
 
 @media (max-width: 640px) {
-    .scene { --yl: 62px; --yr: 96px; }
+    .scene { --yl: 150px; --yr: 8px; }
     .s-cabin { left: 4px; }
-    .s-pond, .s-man { display: none; }
+    .s-pond { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .flame.f-a, .flame.f-b, .smoke i { animation: none; }
     .flame.f-b { opacity: 0; }
 }
+
+/* Bowls are full or empty; the fire is lit or just logs. */
+.b-empty, .empty .b-full { display: none; }
+.empty .b-empty { display: block; }
+
+.s-fire .logs { display: block; }
+.s-fire.lit .logs { display: none; }
+.s-fire:not(.lit) .flame, .s-fire:not(.lit) .smoke { display: none; }
+
+/* Poses are 16 wide with the body in the left half: flip around the body. */
+.s-man svg { transform-origin: 25% 50%; }
+
+@media (max-width: 640px) {
+    .s-cabin { left: 4px; }
+    .s-house { left: calc(4px + 27 * var(--spx)); }
+    .s-water { left: calc(4px + 49 * var(--spx)); }
+    .s-food  { left: calc(4px + 58 * var(--spx)); }
+}
+
+/* ---- Tighter text block: wider measure, less air between parts --------- */
+.shell { max-width: 760px; }
+.intro { max-width: none; margin-bottom: 1.5rem; }
+.intro p { line-height: 1.55; margin-bottom: 0.65rem; }
+.masthead { margin-bottom: 0.9rem; }
+.label { margin-bottom: 0.35rem; }
+.row { padding: 0.24rem 0; }
+.work + .work { margin-top: 1.2rem; }
+.tail { margin-top: 1.4rem; }
+.quote { padding: 0.5rem 0; }
+.music { margin-top: 1.2rem; }
+.s-cloud { left: calc(760px + (100vw - 760px) * 0.5); width: calc((100vw - 760px) * 0.94); }
+@media (max-width: 1040px) { .s-cloud { display: none; } }
