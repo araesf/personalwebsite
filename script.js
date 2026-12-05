@@ -28,6 +28,7 @@ precision highp float;
 
 uniform vec2  uRes;
 uniform vec2  uDrift;
+uniform float uTime;       // seconds, wrapped hourly to stay precise
 uniform float uPitch;
 uniform vec3  uBg;
 uniform float uDark;       // 0 light theme, 1 dark theme
@@ -77,20 +78,29 @@ void main() {
     vec2 center = (cell + 0.5) * uPitch;
 
 
-    vec2 p = center / uRes.y;          // aspect-correct
-
-    // uDrift travels a bounded loop, so these coordinates never grow. Letting
-    // elapsed time march into them directly costs fp32 precision inside
-    // hash(); the field flattens and the quantizer below then snaps the whole
-    // right half to a single level — one solid slab.
-    vec2 q = vec2(
-        fbm(p * 1.4 + uDrift),
-        fbm(p * 1.4 + uDrift.yx + vec2(5.2, 1.3))
-    );
-    float n = fbm(p * 1.35 + q * 1.9 + uDrift * 0.5);
-    n = smoothstep(0.30, 0.74, n);
-
-    // The field covers the whole screen.
+    // Rain: each column drops streaks of squares from the top of the screen.
+    // A streak has a bright head and a tail that fades out above it. Speed,
+    // length and timing are hashed per column, and each column carries two
+    // independent streaks so the fall never looks regimented.
+    float col = cell.x;
+    float row = floor((uRes.y - gl_FragCoord.y) / uPitch);   // 0 at the top
+    float rows = uRes.y / uPitch;
+    float n = 0.0;
+    for (int i = 0; i < 2; i++) {
+        float k = float(i) * 37.0;
+        float h1 = hash(vec2(col, 3.1 + k));
+        float h2 = hash(vec2(col, 7.7 + k));
+        float h3 = hash(vec2(col, 12.9 + k));
+        float speed = mix(5.0, 16.0, h1);                // cells per second
+        float len = mix(6.0, 22.0, h2);                  // tail length, cells
+        float period = rows + len + mix(10.0, 90.0, h3); // gap before the next one
+        float head = mod(uTime * speed + h3 * period, period);
+        float d = head - row;                            // cells above the head
+        if (d >= 0.0 && d < len) {
+            float t = 1.0 - d / len;
+            n = max(n, t * t);
+        }
+    }
 
     // Cursor: a soft lens of ink around the pointer, plus rings that spread
     // out from wherever it has been. Distances are measured in cells so the
@@ -193,6 +203,7 @@ function initBackdrop() {
 
     const uRes = gl.getUniformLocation(program, 'uRes');
     const uDrift = gl.getUniformLocation(program, 'uDrift');
+    const uTime = gl.getUniformLocation(program, 'uTime');
     const uPitch = gl.getUniformLocation(program, 'uPitch');
 
     const uBg = gl.getUniformLocation(program, 'uBg');
@@ -304,6 +315,7 @@ function initBackdrop() {
 
         const t = seconds * 0.035;
         gl.uniform2f(uDrift, Math.cos(t) * 0.8, Math.sin(t * 0.8) * 0.8);
+        gl.uniform1f(uTime, seconds % 3600);
 
         const k = 1 - Math.exp(-dt * 10);
         eased.x += (target.x - eased.x) * k;
