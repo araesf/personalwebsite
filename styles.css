@@ -546,7 +546,7 @@ body {
     top: 40%;
     left: calc(640px + (100vw - 640px) * 0.5);
     width: calc((100vw - 640px) * 0.94);
-    height: 50px;
+    height: 30px;
     transform: translate(-50%, -50%);
     visibility: hidden;
     pointer-events: none;
@@ -570,9 +570,33 @@ body {
     .led { animation: none; }
 }
 
-/* ---- Type: JetBrains Mono, and no gray text --------------------------- */
-body { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92rem; }
+/* ---- Type: Latin Modern (the LaTeX face), and no gray text ------------- */
+@font-face {
+    font-family: 'Latin Modern';
+    src: url('fonts/LM-regular.woff2') format('woff2');
+    font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+    font-family: 'Latin Modern';
+    src: url('fonts/LM-bold.woff2') format('woff2');
+    font-weight: 700; font-style: normal; font-display: swap;
+}
+@font-face {
+    font-family: 'Latin Modern';
+    src: url('fonts/LM-italic.woff2') format('woff2');
+    font-weight: 400; font-style: italic; font-display: swap;
+}
+
+body { font-family: 'Latin Modern', 'CMU Serif', Georgia, 'Times New Roman', serif; font-size: 1.12rem; }
 .zs { font-family: inherit; }
+.display { font-weight: 400; font-size: 2.1rem; letter-spacing: 0; }
+
+/* Section headings the way LaTeX sets them: small caps, not tiny uppercase. */
+.label { text-transform: none; font-variant: small-caps; letter-spacing: 0.04em; font-size: 1rem; }
+.row-desc, .row-year, .tail a, .tail button, .card-title, .card-artist { font-size: 0.95rem; }
+.quote blockquote, .quote-original { font-size: 1rem; }
+.quote blockquote { font-style: italic; }
+.quote figcaption { font-size: 0.9rem; }
 
 :root { --muted: #000000; --faint: #000000; }
 @media (prefers-color-scheme: dark) {
