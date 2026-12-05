@@ -34,7 +34,7 @@ uniform float uDark;       // 0 light theme, 1 dark theme
 uniform vec2  uMouse;      // cursor, canvas px (GL y-up), eased
 uniform float uHover;      // 0..1, fades out when the cursor leaves
 uniform vec4  uRip[6];     // ripples: xy origin (px), z age (s), w strength
-uniform vec4  uText;       // text block bounds, canvas px: x0, y0, x1, y1 (y-up)
+uniform vec4  uText[32];   // one box per piece of text, canvas px: x0, y0, x1, y1 (y-up)
 
 float hash(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
@@ -112,8 +112,14 @@ void main() {
     // Over the text the cursor effects drop to a faint wash so the words stay
     // readable. The change is eased across a margin of a few cells around the
     // text block, so ripples soften as they pass under it instead of cutting off.
-    vec2 out_ = max(max(uText.xy - center, center - uText.zw), 0.0);
-    float overText = 1.0 - smoothstep(0.0, 6.0, length(out_) / uPitch);
+    float overText = 0.0;
+    for (int i = 0; i < 32; i++) {
+        vec4 r = uText[i];
+        if (r.z > r.x) {
+            vec2 o = max(max(r.xy - center, center - r.zw), 0.0);
+            overText = max(overText, 1.0 - smoothstep(0.0, 3.0, length(o) / uPitch));
+        }
+    }
     float reach = mix(1.0, 0.35, overText);
 
     // Kept out of the quantizer below: the cursor only tints each square a
@@ -194,23 +200,40 @@ function initBackdrop() {
     const uMouse = gl.getUniformLocation(program, 'uMouse');
     const uHover = gl.getUniformLocation(program, 'uHover');
     const uRip = gl.getUniformLocation(program, 'uRip');
-    const uText = gl.getUniformLocation(program, 'uText');
+    const uText = gl.getUniformLocation(program, 'uText[0]');
 
-    // Bounds of the visible text (union of the page's blocks), so the shader
-    // can calm the ripples down over it.
+    // A tight box around each piece of text (each paragraph, each name, each
+    // date...) rather than one big block, so the pattern flows through the
+    // gaps between them and only calms down right behind the words.
+    const TEXT_SEL = '.display, .intro p, .label, .row-icon, .row-name, .row-desc, .row-year, ' +
+        '.quote blockquote, .quote-original, .quote figcaption, .card, .tail a, .tail button';
+    const MAX_BOXES = 32;
+    const textBuf = new Float32Array(MAX_BOXES * 4);
+
     function measureText() {
-        const shell = document.querySelector('.shell');
-        if (!shell) return;
-        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-        for (const el of shell.children) {
-            const r = el.getBoundingClientRect();
+        const range = document.createRange();
+        const boxes = [];
+        for (const el of document.querySelectorAll(TEXT_SEL)) {
+            let r;
+            if (el.tagName === 'IMG' || el.classList.contains('card')) r = el.getBoundingClientRect();
+            else { range.selectNodeContents(el); r = range.getBoundingClientRect(); }
             if (!r.width || !r.height) continue;
-            x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top);
-            x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
+            // Join pieces that sit side by side on the same line.
+            const near = boxes.find(b =>
+                Math.min(b.y1, r.bottom) - Math.max(b.y0, r.top) > 0.5 * Math.min(b.y1 - b.y0, r.height) &&
+                r.left - b.x1 < 18 && b.x0 - r.right < 18);
+            if (near) {
+                near.x0 = Math.min(near.x0, r.left); near.x1 = Math.max(near.x1, r.right);
+                near.y0 = Math.min(near.y0, r.top); near.y1 = Math.max(near.y1, r.bottom);
+            } else boxes.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom });
         }
-        if (x0 === Infinity) return;
+        boxes.sort((a, b) => (b.x1 - b.x0) * (b.y1 - b.y0) - (a.x1 - a.x0) * (a.y1 - a.y0));
         const H = canvas.height;
-        gl.uniform4f(uText, x0 * dpr, H - y1 * dpr, x1 * dpr, H - y0 * dpr);
+        textBuf.fill(0);
+        boxes.slice(0, MAX_BOXES).forEach((b, i) => {
+            textBuf.set([b.x0 * dpr, H - b.y1 * dpr, b.x1 * dpr, H - b.y0 * dpr], i * 4);
+        });
+        gl.uniform4fv(uText, textBuf);
     }
 
     // Theme: read the page background so the canvas always matches the CSS.
