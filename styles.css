@@ -773,3 +773,27 @@ html.js.scrolls body { overflow: auto; }
    element is told to; the only font named anywhere is the one on <body>. */
 *, *::before, *::after { font-family: inherit; }
 html { font-family: Arial, Helvetica, sans-serif; }
+
+/* ---- Links live in the top-right corner ----------------------------------- */
+.tail {
+    position: fixed;
+    top: 1.5rem;
+    right: 1.75rem;
+    margin: 0;
+    gap: 1.4rem;
+    z-index: 4;
+}
+.tail button { margin-left: 0; }
+
+/* Phones: no room beside the name, so the links sit in a row above it,
+   still aligned to the right. */
+@media (max-width: 640px) {
+    .tail {
+        position: static;
+        order: -1;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.4rem 1rem;
+        margin: 0 0 0.9rem;
+    }
+}

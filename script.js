@@ -351,8 +351,12 @@ function initBackdrop() {
         const dark = document.documentElement.dataset.themeResolved === 'dark';
         gl.uniform3fv(uBg, dark ? PALETTE.bgDark : PALETTE.bg);
         gl.uniform1f(uDark, dark ? 1 : 0);
-        skyTarget = dark ? 0 : 1;
-        if (sky === null) sky = skyTarget;       // no animation on first paint
+        // The weather only starts from a known theme, so the first paint
+        // shows the right sky instead of easing in from the wrong one.
+        if (document.documentElement.dataset.themeResolved) {
+            skyTarget = dark ? 0 : 1;
+            if (sky === null) sky = skyTarget;
+        }
     }
     applyTheme();
     document.addEventListener('themechange', applyTheme);
@@ -422,6 +426,7 @@ function initBackdrop() {
         // Lightning every 9-24 s: a hard flash, a dip, then a second flash
         // that fades out.
         // The weather follows the theme: it eases between storm and sun.
+        if (sky === null) sky = skyTarget;
         sky += (skyTarget - sky) * (1 - Math.exp(-dt * 2.5));
         gl.uniform1f(uSky, sky);
 
