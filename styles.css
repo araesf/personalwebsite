@@ -546,7 +546,7 @@ body {
     top: 40%;
     left: calc(640px + (100vw - 640px) * 0.5);
     width: calc((100vw - 640px) * 0.86);
-    height: 58px;
+    height: 40px;
     transform: translate(-50%, -50%);
     visibility: hidden;
     pointer-events: none;

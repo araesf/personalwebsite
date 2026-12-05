@@ -188,7 +188,7 @@ void main() {
     color = mix(color, rainInk, mask * calm * mix(0.0, 0.95, v) * step(0.001, v));
 
     // Cloud: soft whites on dark, soft grays on light, in a few flat steps.
-    float cv = floor(cloudF * 5.0) / 5.0;
+    float cv = step(0.25, cloudF);   // every cloud square fully lit, no gray edge
     vec3 cloudInk = mix(vec3(0.62, 0.66, 0.72), vec3(1.0), uDark);   // pure white on dark
     color = mix(color, cloudInk, mask * calm * cv);
 
