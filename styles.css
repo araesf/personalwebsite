@@ -350,7 +350,7 @@ body {
 
 .dog-heart {
     position: absolute;
-    bottom: 44px;
+    bottom: 30px;
     color: #e0607a;
     font-size: 14px;
     line-height: 1;
@@ -454,7 +454,7 @@ body {
 
 /* Leave a strip along the bottom for the dog to walk in. */
 .shell {
-    padding-bottom: 72px;
+    padding-bottom: 78px;
 }
 
 /* ---- Calmer type: lighter weights, more air ------------------------- */
@@ -676,3 +676,43 @@ body { font-family: Arial, Helvetica, sans-serif; font-size: 1.08rem; }
 .music { margin-top: 1.2rem; }
 .s-cloud { left: calc(760px + (100vw - 760px) * 0.5); width: calc((100vw - 760px) * 0.94); }
 @media (max-width: 1040px) { .s-cloud { display: none; } }
+
+/* ---- Ground: a strip of grass over dirt that everything stands on ------ */
+.scene { bottom: 10px; }
+.dog { bottom: 10px; }
+
+.scene-back::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 10px;
+    background: linear-gradient(#2f6b3a 0 3px, #3b2a1a 3px);
+}
+
+/* The pond sits below the ground line, set into that strip. */
+.scene > .s-pond { bottom: auto; top: 0; overflow: visible; }
+
+/* Fish leaping out, and the occasional fin. */
+.jumper, .fin { position: absolute; bottom: 100%; line-height: 0; pointer-events: none; }
+.jumper { animation: jump 0.9s cubic-bezier(0.3, 0, 0.7, 1) forwards; }
+.jumper.flip svg { transform: scaleX(-1); }
+.fin { left: 0; animation: fin 4.5s linear forwards; }
+
+@keyframes jump {
+    0%   { transform: translateY(8px) rotate(-50deg); opacity: 0; }
+    12%  { opacity: 1; }
+    50%  { transform: translateY(-24px) rotate(0deg); }
+    88%  { opacity: 1; }
+    100% { transform: translateY(8px) rotate(50deg); opacity: 0; }
+}
+
+@keyframes fin {
+    0%   { transform: translate(6px, 12px); }
+    15%  { transform: translate(14px, 0); }
+    85%  { transform: translate(52px, 0); }
+    100% { transform: translate(60px, 12px); }
+}
+
+.s-pond { clip-path: inset(-60px 0 0 0); }   /* anything below the surface is hidden */

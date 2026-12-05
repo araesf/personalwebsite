@@ -635,7 +635,7 @@ fitToScreen();
     SPRITES.eatA = DOWN;
     SPRITES.eatB = DOWN_LAP;
 
-    const PX = 3, W = 22, H = 16;
+    const PX = 2, W = 22, H = 16;
 
     function svg(rows) {
         let rects = '';
@@ -661,6 +661,7 @@ fitToScreen();
         o: '#f2762e',                             // flame
         H: '#3b2a1a', s: '#f0c8a0', p: '#b23a34', n: '#2f4f8f',   // hat, skin, shirt, jeans
         d: '#7a4e2a', l: '#ffffff',               // fishing rod, line
+        S: '#4a5d78',                             // shark fin
     };
     const HOUSE = [
         '.........rr.........',
@@ -731,13 +732,15 @@ fitToScreen();
         '..wwwwwwwwkkkkwwwwwwww..',
         '..WWWWWWWWkkkkWWWWWWWW..',
     ];
+    // The pond is cut into the ground: its surface is level with the grass
+    // and it bowls down into the dirt.
     const POND = [
-        '....aaaaaaaaaaaaaaaaaa....',
-        '..aaaaAAaaaaaaaaaaaaaaaa..',
-        '.aaaaaaaaaaaaaAAAaaaaaaaa.',
-        '..aaaaaaaaaaaaaaaaaaaaaa..',
-        '....aaaaaaaaaaaaaaaaaa....',
+        'aaAAaaaaaaaaaaaaAAAaaaaaaa',
+        '.aaaaaaaaaaaaaaaaaaaaaaaa.',
+        '...aaaaaaaaaaaaaaaaaaaa...',
     ];
+    const JUMPER = ['.oo..o', 'oooyoo', '.oo..o'];              // a fish, mid-leap
+    const FIN = ['...S.', '..SS.', '.SSS.', 'SSSSS'];            // something bigger
     const FIRE_A = [
         '....o.....',
         '...oo.....',
@@ -928,7 +931,7 @@ fitToScreen();
         const h = document.createElement('span');
         h.className = 'dog-heart';
         h.textContent = '♥';
-        h.style.left = (24 + Math.random() * 28) + 'px';
+        h.style.left = (14 + Math.random() * 20) + 'px';
         h.style.animationDuration = (0.9 + Math.random() * 0.5) + 's';
         dog.appendChild(h);
         h.addEventListener('animationend', () => h.remove());
@@ -967,7 +970,7 @@ fitToScreen();
             state = 'drag'; goal = null; stateLeft = 1e9;
             dog.classList.add('held');
         }
-        const ground = window.innerHeight - 4;
+        const ground = window.innerHeight - 10;
         const nx = e.clientX - grab.ox;
         if (Math.abs(nx - x) > 1) dir = nx > x ? 1 : -1;
         x = Math.max(0, Math.min(maxX(), nx));
@@ -1023,9 +1026,34 @@ fitToScreen();
         const next = Math.random() < 0.8 ? chooseTask(spots) : null;
         if (next) { mTask = next; mState = 'go'; } else { mTask = null; mState = 'home'; }
     }
+    // Pond life: fish leap out every few seconds, and once in a while a fin
+    // cruises across the surface.
+    let nextJump = 3 + Math.random() * 4, nextFin = 18 + Math.random() * 20;
+    function pondLife(dt) {
+        if (!pond.getBoundingClientRect().width) return;
+        nextJump -= dt; nextFin -= dt;
+        const spawn = (cls, html) => {
+            const e = document.createElement('span');
+            e.className = cls; e.innerHTML = html;
+            pond.appendChild(e);
+            e.addEventListener('animationend', () => e.remove());
+            return e;
+        };
+        if (nextJump <= 0) {
+            nextJump = 4 + Math.random() * 7;
+            const f = spawn('jumper' + (Math.random() < 0.5 ? ' flip' : ''), sceneSvg(JUMPER, 1));
+            f.style.left = (15 + Math.random() * 60) + '%';
+        }
+        if (nextFin <= 0) {
+            nextFin = 25 + Math.random() * 30;
+            spawn('fin', sceneSvg(FIN, 1));
+        }
+    }
+
     function manTick(dt, clock) {
         const spots = manSpots();
         mLeft -= dt;
+        pondLife(dt);
 
         if (fire.classList.contains('lit')) {
             fireLeft -= dt;
