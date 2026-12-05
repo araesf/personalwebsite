@@ -86,14 +86,17 @@ void main() {
     float row = floor((uRes.y - gl_FragCoord.y) / uPitch);   // 0 at the top
     float rows = uRes.y / uPitch;
     float n = 0.0;
-    for (int i = 0; i < 2; i++) {
+    // Only about a quarter of the columns ever rain, one streak at a time,
+    // with long dry gaps in between.
+    for (int i = 0; i < 1; i++) {
         float k = float(i) * 37.0;
+        if (hash(vec2(col, 21.4)) > 0.26) continue;
         float h1 = hash(vec2(col, 3.1 + k));
         float h2 = hash(vec2(col, 7.7 + k));
         float h3 = hash(vec2(col, 12.9 + k));
-        float speed = mix(5.0, 16.0, h1);                // cells per second
+        float speed = mix(4.0, 11.0, h1);                // cells per second
         float len = mix(6.0, 22.0, h2);                  // tail length, cells
-        float period = rows + len + mix(10.0, 90.0, h3); // gap before the next one
+        float period = rows + len + mix(80.0, 320.0, h3); // gap before the next one
         float head = mod(uTime * speed + h3 * period, period);
         float d = head - row;                            // cells above the head
         if (d >= 0.0 && d < len) {
