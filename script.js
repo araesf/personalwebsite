@@ -518,11 +518,9 @@ initBackdrop();
 // ============================================
 // Theme
 //
-// Follows the system setting unless the visitor picks one with the footer
-// toggle; that choice is remembered in localStorage when it's available.
+// Light by default; the visitor can switch with the toggle, and that choice
+// is remembered in localStorage when it's available.
 // ============================================
-
-const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
 
 function storedTheme() {
     try { return localStorage.getItem('theme'); } catch (e) { return null; }
@@ -530,19 +528,20 @@ function storedTheme() {
 
 function resolveTheme() {
     const root = document.documentElement;
-    const chosen = root.dataset.theme;           // 'light' | 'dark' | undefined
-    const resolved = chosen || (systemDark.matches ? 'dark' : 'light');
+    const resolved = root.dataset.theme === 'dark' ? 'dark' : 'light';
+    root.dataset.theme = resolved;
     root.dataset.themeResolved = resolved;
     const btn = document.getElementById('theme-toggle');
     if (btn) btn.textContent = resolved === 'dark' ? 'Light' : 'Dark';
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = resolved === 'dark' ? '#000000' : '#ffffff';
     document.dispatchEvent(new Event('themechange'));
 }
 
 (function initTheme() {
     const saved = storedTheme();
-    if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+    document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
     resolveTheme();
-    systemDark.addEventListener('change', resolveTheme);
 
     document.addEventListener('click', (e) => {
         if (!e.target.closest('#theme-toggle')) return;
