@@ -797,3 +797,15 @@ html { font-family: Arial, Helvetica, sans-serif; }
         margin: 0 0 0.9rem;
     }
 }
+
+/* Geist Light everywhere (self-hosted variable font) */
+@font-face {
+    font-family: 'Geist';
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url(fonts/geist.woff2) format('woff2');
+}
+html, body { font-family: 'Geist', Arial, Helvetica, sans-serif; }
+body { font-weight: 300; }
+.display, .lede, .label, .row-name, .card-title { font-weight: 500; }
