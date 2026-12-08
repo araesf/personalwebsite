@@ -809,3 +809,15 @@ html { font-family: Arial, Helvetica, sans-serif; }
 html, body { font-family: 'Geist', Arial, Helvetica, sans-serif; }
 body { font-weight: 300; }
 .display, .lede, .label, .row-name, .card-title { font-weight: 500; }
+
+/* Bigger experience / education rows now that the list is short */
+.work .row { padding: 0.5rem 0; gap: 0 0.9rem; }
+.work .row-name { font-size: 1.2rem; }
+.work .row-desc, .work .row-year { font-size: 1.08rem; }
+.work .row-icon { width: 1.6rem; height: 1.6rem; }
+.work .label { font-size: 0.8rem; margin-bottom: 0.5rem; }
+.work .row { grid-template-columns: 1.6rem minmax(0, auto) 1fr auto; }
+@media (max-width: 640px) {
+    .work .row { grid-template-columns: 1.6rem 1fr auto; }
+    .work .row-desc { font-size: 1rem; }
+}
