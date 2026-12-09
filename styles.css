@@ -821,3 +821,7 @@ body { font-weight: 300; }
     .work .row { grid-template-columns: 1.6rem 1fr auto; }
     .work .row-desc { font-size: 1rem; }
 }
+
+/* Inline links in the intro: medium weight, no underline */
+.intro a { color: inherit; text-decoration: none; border: 0; font-weight: 500; }
+.intro a:hover { opacity: 0.6; }
