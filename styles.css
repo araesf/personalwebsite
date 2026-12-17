@@ -828,3 +828,6 @@ body { font-weight: 300; }
 
 /* No weather: clouds, rain, lightning and sun are switched off */
 .s-cloud { display: none !important; }
+
+/* Centre the content column on the page */
+.shell { width: 100%; margin-left: auto; margin-right: auto; }
